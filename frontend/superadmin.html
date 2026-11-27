@@ -458,16 +458,16 @@
                 }
 
                 // 2. Vérification du code d'unité et attribution du rôle côté serveur (RPC SECURITY DEFINER)
-                const { error: rpcErr } = await supabaseClient.rpc('register_as_superadmin', {
+                const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('register_as_superadmin', {
                     p_unite_id: parseInt(uniteId, 10),
                     p_code: codeInput,
                     p_first_name: fname,
                     p_last_name: lname,
                     p_totem: totem
                 });
-                if (rpcErr) {
+                if (rpcErr || !rpcData?.ok) {
                     await supabaseClient.auth.signOut();
-                    throw new Error(rpcErr.message);
+                    throw new Error(rpcErr?.message || rpcData?.error || "Code invalide.");
                 }
 
                 currentUniteId = parseInt(uniteId, 10);

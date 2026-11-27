@@ -521,16 +521,16 @@
                 }
 
                 // 2. Vérification du code staff et attribution du rôle côté serveur (RPC SECURITY DEFINER)
-                const { error: rpcErr } = await supabaseClient.rpc('register_as_chef', {
+                const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('register_as_chef', {
                     p_section_id: parseInt(sectionId, 10),
                     p_code: codeInput,
                     p_first_name: fname,
                     p_last_name: lname,
                     p_totem: totem
                 });
-                if (rpcErr) {
+                if (rpcErr || !rpcData?.ok) {
                     await supabaseClient.auth.signOut();
-                    throw new Error(rpcErr.message);
+                    throw new Error(rpcErr?.message || rpcData?.error || "Code invalide.");
                 }
 
                 currentSectionId = parseInt(sectionId, 10);
@@ -784,19 +784,20 @@
         }
 
         // --- SÉCURITÉ : GÉNÉRATION DE LIENS TEMPORAIRES (60s) ---
-        async function getSecureFileUrl(publicUrlOrFilename) {
-            if (!publicUrlOrFilename) return null;
+        async function getSecureFileUrl(publicUrlOrPath) {
+            if (!publicUrlOrPath) return null;
 
-            let fileName = publicUrlOrFilename;
-            if (fileName.includes('/')) {
-                fileName = fileName.split('/').pop();
+            let filePath = publicUrlOrPath.split('?')[0];
+            const marker = '/medical_files/';
+            if (filePath.includes(marker)) {
+                filePath = filePath.split(marker)[1];
             }
-            fileName = fileName.split('?')[0];
+            filePath = decodeURIComponent(filePath).replace(/^\/+/, '');
 
             const { data, error } = await supabaseClient
                 .storage
                 .from('medical_files')
-                .createSignedUrl(fileName, 60);
+                .createSignedUrl(filePath, 60);
 
             if (error) {
                 console.error("Erreur génération lien sécurisé:", error);

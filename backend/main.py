@@ -2,13 +2,29 @@ import html
 import os
 import requests
 from typing import Optional
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from supabase import Client, create_client
 from dotenv import load_dotenv
+from collections import defaultdict, deque
+import time
+
+_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+def enforce_rate_limit(key: str, max_requests: int, window_seconds: int) -> None:
+    now = time.monotonic()
+    bucket = _rate_buckets[key]
+    while bucket and (now - bucket[0]) > window_seconds:
+        bucket.popleft()
+    if len(bucket) >= max_requests:
+        raise HTTPException(
+            status_code=429,
+            detail="Trop de requêtes effectuées. Veuillez patienter avant de réessayer.",
+        )
+    bucket.append(now)
 
 load_dotenv()
 
@@ -45,8 +61,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://azimut-app.be", "https://www.azimut-app.be"],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
@@ -75,38 +91,38 @@ class Attachment(BaseModel):
 
 
 class MassEmailRequest(BaseModel):
-    subject: str
-    message: str
+    subject: str = Field(..., min_length=1, max_length=200)
+    message: str = Field(..., min_length=1, max_length=10_000)
     section_id: int
     attachment: Optional[Attachment] = None
 
 
 class DirectEmailRequest(BaseModel):
     parent_email: EmailStr
-    subject: str
-    message: str
+    subject: str = Field(..., min_length=1, max_length=200)
+    message: str = Field(..., min_length=1, max_length=10_000)
     chef_email: EmailStr
     attachment: Optional[Attachment] = None
 
 
 class UnitEmailRequest(BaseModel):
-    subject: str
-    message: str
+    subject: str = Field(..., min_length=1, max_length=200)
+    message: str = Field(..., min_length=1, max_length=10_000)
     unite_id: int
     attachment: Optional[Attachment] = None
 
 
 class SuperAdminSectionEmailRequest(BaseModel):
-    subject: str
-    message: str
+    subject: str = Field(..., min_length=1, max_length=200)
+    message: str = Field(..., min_length=1, max_length=10_000)
     section_id: int
     unite_id: int
 
 
 class ParentToChefEmailRequest(BaseModel):
     chef_email: EmailStr
-    subject: str
-    message: str
+    subject: str = Field(..., min_length=1, max_length=200)
+    message: str = Field(..., min_length=1, max_length=10_000)
     parent_email: EmailStr
 
 
@@ -115,8 +131,10 @@ class ResetYearRequest(BaseModel):
 
 
 @app.get("/api/v1/unsubscribe", response_class=HTMLResponse)
-def unsubscribe(token: str = Query(...)):
+def unsubscribe(request: Request,token: str = Query(...)):
     try:
+        client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "unknown")).split(",")[0].strip()
+        enforce_rate_limit(f"unsub:{client_ip}", max_requests=10, window_seconds=60)
         response = (
             supabase.table("newsletter_subscribers")
             .update({"is_subscribed": False})
@@ -153,6 +171,8 @@ def unsubscribe(token: str = Query(...)):
             </body>
         </html>
         """
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"[API ERROR /unsubscribe] {e}")
         raise HTTPException(status_code=500, detail="Une erreur interne est survenue.")
@@ -161,6 +181,7 @@ def unsubscribe(token: str = Query(...)):
 @app.post("/api/v1/send-mass-newsletter")
 def send_mass_newsletter(payload: MassEmailRequest, current_email: str = Depends(get_current_user)):
     try:
+        enforce_rate_limit(f"mass:{current_email}", max_requests=3, window_seconds=3600)
         chef_check = (
             supabase.table("admins")
             .select("id")
@@ -230,6 +251,7 @@ def send_mass_newsletter(payload: MassEmailRequest, current_email: str = Depends
 @app.post("/api/v1/send-direct-email")
 def send_direct_email(payload: DirectEmailRequest, current_email: str = Depends(get_current_user)):
     try:
+        enforce_rate_limit(f"direct:{current_email}", max_requests=20, window_seconds=3600)
         if current_email.lower() != str(payload.chef_email).lower():
             raise HTTPException(status_code=403, detail="Usurpation d'identité bloquée.")
 
@@ -327,6 +349,7 @@ def send_direct_email(payload: DirectEmailRequest, current_email: str = Depends(
 @app.post("/api/v1/send-parent-to-chef-email")
 def send_parent_to_chef_email(payload: ParentToChefEmailRequest, current_email: str = Depends(get_current_user)):
     try:
+        enforce_rate_limit(f"p2c:{current_email}", max_requests=5, window_seconds=3600)
         if current_email.lower() != str(payload.parent_email).lower():
             raise HTTPException(status_code=403, detail="Usurpation d'identité bloquée.")
 
@@ -397,6 +420,7 @@ def send_parent_to_chef_email(payload: ParentToChefEmailRequest, current_email: 
 @app.post("/api/v1/send-unit-newsletter")
 def send_unit_newsletter(payload: UnitEmailRequest, current_email: str = Depends(get_current_user)):
     try:
+        enforce_rate_limit(f"mass:{current_email}", max_requests=3, window_seconds=3600)
         admin_check = (
             supabase.table("superadmins")
             .select("id")
@@ -485,6 +509,7 @@ def send_superadmin_section_newsletter(
     payload: SuperAdminSectionEmailRequest, current_email: str = Depends(get_current_user)
 ):
     try:
+        enforce_rate_limit(f"mass:{current_email}", max_requests=3, window_seconds=3600)
         admin_check = (
             supabase.table("superadmins")
             .select("id")
@@ -574,6 +599,7 @@ def send_superadmin_section_newsletter(
 @app.post("/api/v1/reset-year")
 def reset_year(payload: ResetYearRequest, current_email: str = Depends(get_current_user)):
     try:
+        enforce_rate_limit(f"reset:{current_email}", max_requests=2, window_seconds=3600)
         admin_check = (
             supabase.table("superadmins")
             .select("id")

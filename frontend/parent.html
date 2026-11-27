@@ -445,6 +445,11 @@
             return session?.user?.email;
         }
 
+        async function getActiveUserId() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            return session?.user?.id;
+        }
+
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('loginEmail').value.trim().toLowerCase();
@@ -504,13 +509,13 @@
                     return;
                 }
 
-                const { error: rpcErr } = await supabaseClient.rpc('join_section_as_parent', {
+                const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('join_section_as_parent', {
                     p_section_id: parseInt(sectionId, 10),
                     p_code: codeInput
                 });
-                if (rpcErr) {
-                    await supabaseClient.auth.signOut();
-                    throw new Error(rpcErr.message);
+                if (rpcErr || !rpcData?.ok) {
+                    await supabaseClient.auth.signOut(); // (omets cette ligne dans addSectionForm de parent.html)
+                    throw new Error(rpcErr?.message || rpcData?.error || "Code invalide.");
                 }
 
                 await showDashboard();
@@ -582,11 +587,13 @@
                     throw new Error("Section déjà débloquée.");
                 }
 
-                const { error: rpcErr } = await supabaseClient.rpc('join_section_as_parent', {
+                const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('join_section_as_parent', {
                     p_section_id: sectionId,
                     p_code: password
                 });
-                if (rpcErr) throw new Error(rpcErr.message);
+                if (rpcErr || !rpcData?.ok) {
+                    throw new Error(rpcErr?.message || rpcData?.error || "Code invalide.");
+                }
 
                 msg.textContent = "Section débloquée avec succès !";
                 msg.className = "text-xs font-bold text-green-600";
@@ -780,13 +787,14 @@
             document.getElementById('childModal').classList.add('hidden');
         });
 
-        function extractStorageFileName(urlOrFilename) {
-            if (!urlOrFilename) return null;
-            let fileName = urlOrFilename;
-            if (fileName.includes('/')) {
-                fileName = fileName.split('/').pop();
+        function extractStoragePath(urlOrPath) {
+            if (!urlOrPath) return null;
+            let path = urlOrPath.split('?')[0];
+            const marker = '/medical_files/';
+            if (path.includes(marker)) {
+                path = path.split(marker)[1];
             }
-            return fileName.split('?')[0];
+            return decodeURIComponent(path).replace(/^\/+/, '');
         }
 
         document.getElementById('deleteChildBtn').addEventListener('click', async () => {
@@ -797,9 +805,9 @@
             try {
                 // RGPD : suppression effective des PDF dans le bucket Storage
                 const filesToRemove = [
-                    extractStorageFileName(c.medical_file_url),
-                    extractStorageFileName(c.parental_auth_url),
-                    extractStorageFileName(c.insurance_file_url)
+                    extractStoragePath(c.medical_file_url),
+                    extractStoragePath(c.parental_auth_url),
+                    extractStoragePath(c.insurance_file_url)
                 ].filter(Boolean);
 
                 if (filesToRemove.length > 0) {
@@ -818,7 +826,7 @@
             }
         });
 
-        async function uploadPdf(fileInput, email) {
+        async function uploadPdf(fileInput, userId) {
             if (fileInput.files.length === 0) return null;
             const file = fileInput.files[0];
 
@@ -826,11 +834,11 @@
                 throw new Error(`FILE_TOO_LARGE|${file.name}`);
             }
 
-            const safeName = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
-            const fileName = `${email}_${Date.now()}_${safeName}`;
-            const { error: uploadErr } = await supabaseClient.storage.from('medical_files').upload(fileName, file);
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const filePath = `${userId}/${Date.now()}_${safeName}`;
+            const { error: uploadErr } = await supabaseClient.storage.from('medical_files').upload(filePath, file);
             if (uploadErr) throw uploadErr;
-            return fileName;
+            return filePath;
         }
 
         document.getElementById('childForm').addEventListener('submit', async (e) => {
@@ -841,18 +849,30 @@
             btn.textContent = "Sauvegarde...";
             errorMsgBlock.classList.add('hidden');
 
+            const uploadedInThisSubmit = [];
+
             try {
                 const email = await getActiveEmail();
+                const userId = await getActiveUserId();
                 const chosenSectionId = parseInt(document.getElementById('cSection').value, 10);
                 const coParentMail = document.getElementById('cCoParentEmail').value.trim().toLowerCase() || null;
 
-                let medUrl = currentEditChildId ? childrenDataMap[currentEditChildId].medical_file_url : null;
-                let authUrl = currentEditChildId ? childrenDataMap[currentEditChildId].parental_auth_url : null;
-                let insUrl = currentEditChildId ? childrenDataMap[currentEditChildId].insurance_file_url : null;
+                const oldMed = currentEditChildId ? childrenDataMap[currentEditChildId].medical_file_url : null;
+                const oldAuth = currentEditChildId ? childrenDataMap[currentEditChildId].parental_auth_url : null;
+                const oldIns = currentEditChildId ? childrenDataMap[currentEditChildId].insurance_file_url : null;
 
-                const newMed = await uploadPdf(document.getElementById('cMedicalFile'), email); if (newMed) medUrl = newMed;
-                const newAuth = await uploadPdf(document.getElementById('cAuthFile'), email); if (newAuth) authUrl = newAuth;
-                const newIns = await uploadPdf(document.getElementById('cInsuranceFile'), email); if (newIns) insUrl = newIns;
+                let medUrl = oldMed;
+                let authUrl = oldAuth;
+                let insUrl = oldIns;
+
+                const newMed = await uploadPdf(document.getElementById('cMedicalFile'), userId);
+                if (newMed) { medUrl = newMed; uploadedInThisSubmit.push(newMed); }
+
+                const newAuth = await uploadPdf(document.getElementById('cAuthFile'), userId);
+                if (newAuth) { authUrl = newAuth; uploadedInThisSubmit.push(newAuth); }
+
+                const newIns = await uploadPdf(document.getElementById('cInsuranceFile'), userId);
+                if (newIns) { insUrl = newIns; uploadedInThisSubmit.push(newIns); }
 
                 const childData = {
                     section_id: chosenSectionId,
@@ -871,12 +891,23 @@
 
                 if (currentEditChildId) {
                     const existing = childrenDataMap[currentEditChildId];
-                    // Seul le parent principal peut modifier co_parent_email (cohérent avec le trigger SQL)
                     if (existing.parent_email === email) {
                         childData.co_parent_email = coParentMail;
                     }
                     const { error } = await supabaseClient.from('children').update(childData).eq('id', currentEditChildId);
                     if (error) throw error;
+
+                    // Supprimer les anciens PDF remplacés une fois la BDD mise à jour
+                    const filesToRemove = [];
+                    if (newMed && oldMed && oldMed !== newMed) filesToRemove.push(extractStoragePath(oldMed));
+                    if (newAuth && oldAuth && oldAuth !== newAuth) filesToRemove.push(extractStoragePath(oldAuth));
+                    if (newIns && oldIns && oldIns !== newIns) filesToRemove.push(extractStoragePath(oldIns));
+
+                    const cleanList = filesToRemove.filter(Boolean);
+                    if (cleanList.length > 0) {
+                        const { error: rmErr } = await supabaseClient.storage.from('medical_files').remove(cleanList);
+                        if (rmErr) console.error("Erreur nettoyage anciens PDF:", rmErr);
+                    }
                 } else {
                     childData.parent_email = email;
                     childData.co_parent_email = coParentMail;
@@ -887,6 +918,11 @@
                 document.getElementById('childModal').classList.add('hidden');
                 await showDashboard();
             } catch (err) {
+                // Si la BDD a échoué après l'upload, on supprime les fichiers orphelins nouvellement uploadés
+                if (uploadedInThisSubmit.length > 0) {
+                    await supabaseClient.storage.from('medical_files').remove(uploadedInThisSubmit);
+                }
+
                 errorMsgBlock.classList.remove('hidden');
                 errorMsgBlock.className = "bg-red-50 text-red-600 border border-red-200 rounded-lg p-3 text-sm font-medium text-center";
 
@@ -897,7 +933,6 @@
                             Besoin d'aide ? <a href="../tutorial.html#file-too-large" class="underline hover:text-gray-600 transition-colors" target="_blank">Voir le tutoriel.</a>
                         </div>`;
                 } else {
-                    // Message generique sans HTML : on utilise textContent pour eviter tout XSS
                     errorMsgBlock.textContent = err.message;
                     const helpDiv = document.createElement('div');
                     helpDiv.className = "text-center mt-2 text-xs text-gray-400";
@@ -1062,7 +1097,7 @@
 
         // --- SÉCURITÉ : GÉNÉRATION DE LIENS TEMPORAIRES (60s) ---
         async function getSecureFileUrl(publicUrlOrFilename) {
-            const fileName = extractStorageFileName(publicUrlOrFilename);
+            const fileName = extractStoragePath(publicUrlOrFilename);
             if (!fileName) return null;
 
             const { data, error } = await supabaseClient
