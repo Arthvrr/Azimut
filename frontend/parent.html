@@ -88,7 +88,7 @@
         .az-tabs{display:flex;border-bottom:1px solid var(--az-border);margin-bottom:1.25rem}
         .az-tab{flex:1;padding:0 0 .75rem 0;font-size:.9rem;font-weight:700;color:var(--az-muted);background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:var(--az-transition);text-align:center}
         .az-modal-overlay{position:fixed;inset:0;background:rgb(0 0 0 / 0.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem}
-        .az-modal{background:var(--az-surface);border:1px solid var(--az-border);border-radius:1rem;box-shadow:var(--az-shadow-md);width:100%;max-width:46rem;max-height:85vh;overflow-y-auto;display:flex;flex-direction:column}
+        .az-modal{background:var(--az-surface);border:1px solid var(--az-border);border-radius:1rem;box-shadow:var(--az-shadow-md);width:100%;max-width:46rem;max-height:85vh;overflow-y:auto;display:flex;flex-direction:column}
         .az-modal header{padding:1rem 1.25rem;border-bottom:1px solid var(--az-border);display:flex;align-items:center;justify-content:space-between}
         .az-table{width:100%;border-collapse:separate;border-spacing:0}
         .az-table th{text-align:left;font-size:.7rem;font-weight:800;color:var(--az-muted);text-transform:uppercase;letter-spacing:.08em;padding:.7rem .9rem;border-bottom:1px solid var(--az-border);background:var(--az-surface-2)}
@@ -101,7 +101,9 @@
         .fc .fc-button:hover{background:var(--az-surface-2);border-color:var(--az-border-hover)}
         .fc .fc-button-primary{background:var(--az-primary);color:#fff;border-color:var(--az-primary)}
         .fc .fc-button-primary:hover{background:var(--az-primary-dark);border-color:var(--az-primary-dark)}
-        .fc .fc-event{border:none;border-radius:.85rem;padding:.28rem .8rem;font-size:.82rem;font-weight:600;color:var(--az-ink-2);}
+        .fc .fc-event{border:none;border-radius:.85rem;padding:.28rem .8rem;font-size:.82rem;font-weight:600;color:#fff;}
+        .fc .fc-daygrid-dot-event{color:var(--az-ink);padding:.2rem .35rem;cursor:pointer}
+        .fc .fc-daygrid-dot-event:hover{background:var(--az-surface-2)}
         .fc .fc-event:hover{opacity:.95;filter:none}
         .fc .fc-daygrid-day{border-color:var(--az-border)}
         .fc .fc-scrollgrid{border-color:var(--az-border)}
@@ -149,10 +151,10 @@
         <div class="az-nav-right">
             <button id="theme-toggle" type="button" class="az-btn az-btn-ghost az-btn-sm p-2" aria-label="Thème sombre/clair">
                 <svg id="theme-toggle-dark-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
-                <svg id="theme-toggle-light-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+                <svg id="theme-toggle-light-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
             </button>
             <div id="userMenu" class="hidden flex items-center gap-3">
-                <span class="az-pill">Connecté : <span id="userEmailDisplay" class="az-c-primary font-bold"></span></span>
+                <span class="az-pill">Connecté : <span id="userEmailDisplay"></span></span>
                 <button id="logoutBtnNav" class="az-btn az-btn-ghost az-btn-sm text-sm">Se déconnecter</button>
             </div>
         </div>
@@ -185,10 +187,10 @@
                     </form>
                     <form id="registerForm" class="hidden space-y-4">
                         <div class="az-field"><label class="az-label" for="regUnite">Unité</label><select id="regUnite" required class="az-select"><option value="">Chargement...</option></select></div>
-                        <div class="az-field"><label class="az-label" for="regSection">Section (du premier enfant)</label><select id="regSection" required class="az-select"><option value="-- Choisir une unité d'abord --">-- Choisir une unité d'abord --</option></select></div>
-                        <div class="az-field"><label class="az-label" style="color:var(--az-primary-dark)">Code secret parent de la section</label><div class="relative"><input type="password" id="regCode" required placeholder="Ex: PARENTS-CODE" class="az-input pr-10"><button type="button" onclick="togglePassword('regCode', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"><i class="far fa-eye w-5 h-5"></i></button></div></div>
-                        <div class="az-field"><label class="az-label" for="regEmail">E-mail</label><input type="email" id="regEmail" required class="az-input"></div>
-                        <div class="az-field"><label class="az-label" for="regPassword">Mot de passe (min. 6 car.)</label><div class="relative"><input type="password" id="regPassword" required class="az-input pr-10"><button type="button" onclick="togglePassword('regPassword', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"><i class="far fa-eye w-5 h-5"></i></button></div></div>
+                        <div class="az-field"><label class="az-label" for="regSection">Section (du premier enfant)</label><select id="regSection" required class="az-select"><option value="">-- Choisir une unité d'abord --</option></select></div>
+                        <div class="az-field"><label class="az-label">Code secret parent de la section</label><div class="relative"><input type="password" id="regCode" required placeholder="Ex: PARENTS-CODE" class="az-input pr-10"><button type="button" onclick="togglePassword('regCode', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"><i class="far fa-eye w-5 h-5"></i></button></div></div>
+                        <div class="az-field"><label class="az-label" for="regEmail">E-mail</label><input type="email" id="regEmail" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" title="Veuillez entrer une adresse e-mail valide sans caractères spéciaux" required class="az-input"></div>
+                        <div class="az-field"><label class="az-label" for="regPassword">Mot de passe (min. 8 car.)</label><div class="relative"><input type="password" id="regPassword" minlength="8" required class="az-input pr-10"><button type="button" onclick="togglePassword('regPassword', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"><i class="far fa-eye w-5 h-5"></i></button></div></div>
                         <button type="submit" id="registerBtn" class="az-btn az-btn-primary az-btn-full">Créer mon compte</button>
                     </form>
                 </div>
@@ -232,7 +234,7 @@
                         <div class="az-card-body">
                             <form id="absenceForm" class="space-y-4">
                                 <div class="az-field"><label class="az-label" for="absChild">Enfant absent</label><select id="absChild" required class="az-select"><option value="">Chargement...</option></select></div>
-                                <div class="az-field"><label class="az-label" for="absEvent">Pour quel &eacute;v&eacute;nement ?</label><select id="absEvent" required class="az-select"><option value="-- Choisir un enfant d'abord --">-- Choisir un enfant d'abord --</option></select></div>
+                                <div class="az-field"><label class="az-label" for="absEvent">Pour quel &eacute;v&eacute;nement ?</label><select id="absEvent" required class="az-select"><option value="">-- Choisir un enfant d'abord --</option></select></div>
                                 <div class="az-field"><label class="az-label" for="absReason">Raison (optionnel)</label><input type="text" id="absReason" placeholder="Malade, repas de famille..." class="az-input"></div>
                                 <button type="submit" id="submitAbsenceBtn" class="az-btn az-btn-danger az-btn-full">Envoyer le signalement</button>
                                 <p id="absenceMsg" class="text-sm text-center mt-2"></p>
@@ -262,7 +264,7 @@
                         <div class="az-card-header"><h2 class="text-lg font-bold az-c-ink">S&eacute;curit&eacute;</h2></div>
                         <div class="az-card-body space-y-4">
                             <div class="az-field relative">
-                                <input type="password" id="newPassword" placeholder="Nouveau mot de passe" class="az-input pr-10">
+                                <input type="password" id="newPassword" minlength="8" placeholder="Nouveau mot de passe (min. 8 car.)" class="az-input pr-10">
                                 <button type="button" onclick="togglePassword('newPassword', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"><i class="far fa-eye w-5 h-5"></i></button>
                             </div>
                             <button type="button" id="updatePasswordBtn" class="az-btn az-btn-ghost">Modifier</button>
@@ -331,7 +333,7 @@
                             <input type="text" id="cP2Name" placeholder="Nom" class="az-input text-sm mb-2">
                             <input type="tel" id="cP2Phone" placeholder="Tél" class="az-input text-sm mb-2">
                             <input type="email" id="cCoParentEmail" placeholder="E-mail (pour lier le compte Azimut)" class="az-input text-sm mb-2">
-                            <p class="text-[10px] text-gray-500 leading-tight">Si renseign&e9, cet e-mail donnera acc&egrave;s à l'enfant sur le compte Azimut du 2ème parent.</p>
+                            <p class="text-[10px] text-gray-500 leading-tight">Si renseign&eacute;, cet e-mail donnera acc&egrave;s &agrave; l'enfant sur le compte Azimut du 2&egrave;me parent.</p>
                         </div>
                     </div>
                     <div id="childErrorMsg" class="hidden rounded-lg p-3 text-sm font-medium text-center"></div>
@@ -350,18 +352,20 @@
         const supabaseUrl = 'https://nbhpninmmpayivjqhouj.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5iaHBuaW5tbXBheWl2anFob3VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1NTgyNzMsImV4cCI6MjA5ODEzNDI3M30.A6BdwmCVq6uWK6hlNekvetek3Er3LfO67vfwlRPpcpU';
         const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
-        
-        let parentCalendarInstance = null; 
-        
-        let parentUniteId = null;
-        let allUniteSections = []; 
-        let parentSections = []; 
-        
-        let childrenDataMap = {};
-        let currentEditChildId = null; 
 
-        // Couleurs par défaut pour les sections du calendrier
-        const sectionColors = ['#800020', '#1E3A8A', '#2E7D32', '#D97706', '#7C3AED', '#059669'];
+        const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+        })[m]);
+
+        const MAX_PDF_BYTES = 300 * 1024; // 300kb
+
+        let parentCalendarInstance = null;
+        let parentUniteId = null;
+        let allUniteSections = [];
+        let parentSections = [];
+        let childrenDataMap = {};
+        let currentEditChildId = null;
+
         // Palette dédiée au hash déterministe par nom de section (cohérence légende ↔ événements)
         const sectionPalette = ['#800020', '#1E3A8A', '#2E7D32', '#D97706', '#7C3AED', '#059669', '#EA580C', '#BE185D'];
         function getSectionColor(name) {
@@ -374,10 +378,15 @@
         }
 
         const ui = {
-            auth: document.getElementById('authSection'), dash: document.getElementById('dashboardSection'), msg: document.getElementById('authMessage'),
-            loginForm: document.getElementById('loginForm'), registerForm: document.getElementById('registerForm'),
-            tabLogin: document.getElementById('tabLogin'), tabRegister: document.getElementById('tabRegister'),
-            userMenu: document.getElementById('userMenu'), userEmailDisplay: document.getElementById('userEmailDisplay')
+            auth: document.getElementById('authSection'),
+            dash: document.getElementById('dashboardSection'),
+            msg: document.getElementById('authMessage'),
+            loginForm: document.getElementById('loginForm'),
+            registerForm: document.getElementById('registerForm'),
+            tabLogin: document.getElementById('tabLogin'),
+            tabRegister: document.getElementById('tabRegister'),
+            userMenu: document.getElementById('userMenu'),
+            userEmailDisplay: document.getElementById('userEmailDisplay')
         };
 
         function togglePassword(inputId, btn) {
@@ -391,64 +400,124 @@
             }
         }
 
-        ui.tabLogin.addEventListener('click', () => { ui.loginForm.classList.remove('hidden'); ui.registerForm.classList.add('hidden'); ui.tabLogin.className = "flex-1 pb-3 text-center font-bold text-parent-primary dark:text-red-400 border-b-2 border-parent-primary dark:border-red-400 transition-colors"; ui.tabRegister.className = "flex-1 pb-3 text-center font-medium text-gray-500 border-b-2 border-transparent transition-colors hover:text-gray-700 dark:hover:text-gray-300"; ui.msg.textContent = ""; });
-        ui.tabRegister.addEventListener('click', () => { ui.registerForm.classList.remove('hidden'); ui.loginForm.classList.add('hidden'); ui.tabRegister.className = "flex-1 pb-3 text-center font-bold text-parent-primary dark:text-red-400 border-b-2 border-parent-primary dark:border-red-400 transition-colors"; ui.tabLogin.className = "flex-1 pb-3 text-center font-medium text-gray-500 border-b-2 border-transparent transition-colors hover:text-gray-700 dark:hover:text-gray-300"; ui.msg.textContent = ""; loadUnites(); });
+        ui.tabLogin.addEventListener('click', () => {
+            ui.loginForm.classList.remove('hidden');
+            ui.registerForm.classList.add('hidden');
+            ui.tabLogin.className = "flex-1 pb-3 text-center font-bold text-parent-primary dark:text-red-400 border-b-2 border-parent-primary dark:border-red-400 transition-colors";
+            ui.tabRegister.className = "flex-1 pb-3 text-center font-medium text-gray-500 border-b-2 border-transparent transition-colors hover:text-gray-700 dark:hover:text-gray-300";
+            ui.msg.textContent = "";
+        });
+
+        ui.tabRegister.addEventListener('click', () => {
+            ui.registerForm.classList.remove('hidden');
+            ui.loginForm.classList.add('hidden');
+            ui.tabRegister.className = "flex-1 pb-3 text-center font-bold text-parent-primary dark:text-red-400 border-b-2 border-parent-primary dark:border-red-400 transition-colors";
+            ui.tabLogin.className = "flex-1 pb-3 text-center font-medium text-gray-500 border-b-2 border-transparent transition-colors hover:text-gray-700 dark:hover:text-gray-300";
+            ui.msg.textContent = "";
+            loadUnites();
+        });
 
         async function loadUnites() {
             const { data } = await supabaseClient.from('unites').select('id, nom_complet');
             const select = document.getElementById('regUnite');
-            if(data) select.innerHTML = '<option value="">-- Choisir une unité --</option>' + data.map(u => `<option value="${u.id}">${u.nom_complet}</option>`).join('');
+            if (data) {
+                select.innerHTML = '<option value="">-- Choisir une unité --</option>' +
+                    data.map(u => `<option value="${Number(u.id)}">${escapeHtml(u.nom_complet)}</option>`).join('');
+            }
         }
+
         document.getElementById('regUnite').addEventListener('change', async (e) => {
-            const uniteId = e.target.value; const select = document.getElementById('regSection');
-            if(!uniteId) { select.innerHTML = '<option value="">-- Choisir une unité d\'abord --</option>'; return; }
+            const uniteId = e.target.value;
+            const select = document.getElementById('regSection');
+            if (!uniteId) {
+                select.innerHTML = '<option value="">-- Choisir une unité d\'abord --</option>';
+                return;
+            }
             const { data } = await supabaseClient.from('sections').select('id, nom').eq('unite_id', uniteId);
-            if(data) select.innerHTML = '<option value="">-- Choisir une section --</option>' + data.map(s => `<option value="${s.id}">${s.nom}</option>`).join('');
+            if (data) {
+                select.innerHTML = '<option value="">-- Choisir une section --</option>' +
+                    data.map(s => `<option value="${Number(s.id)}">${escapeHtml(s.nom)}</option>`).join('');
+            }
         });
 
-        async function getActiveEmail() { const { data: { session } } = await supabaseClient.auth.getSession(); return session?.user?.email; }
+        async function getActiveEmail() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            return session?.user?.email;
+        }
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('loginEmail').value, password = document.getElementById('loginPassword').value;
-            ui.msg.textContent = "Connexion..."; ui.msg.className = "mb-4 text-sm text-center text-gray-600";
-            
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            ui.msg.textContent = "Connexion...";
+            ui.msg.className = "mb-4 text-sm text-center text-gray-600";
+
             try {
                 const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
                 if (error) throw error;
 
-                const { data: subs, error: subErr } = await supabaseClient.from('newsletter_subscribers').select('section_id').eq('email', email);
+                const { data: subs, error: subErr } = await supabaseClient
+                    .from('newsletter_subscribers')
+                    .select('section_id')
+                    .eq('email', email);
                 if (subErr) throw subErr;
-                if (!subs || subs.length === 0) throw new Error("Votre compte n'est lié à aucune section.");
+                if (!subs || subs.length === 0) {
+                    await supabaseClient.auth.signOut();
+                    throw new Error("Votre compte n'est lié à aucune section.");
+                }
 
                 await showDashboard();
-            } catch (err) { ui.msg.textContent = err.message; ui.msg.className = "mb-4 text-sm text-center text-red-600"; }
+            } catch (err) {
+                ui.msg.textContent = err.message;
+                ui.msg.className = "mb-4 text-sm text-center text-red-600";
+            }
         });
 
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const sectionId = document.getElementById('regSection').value, codeInput = document.getElementById('regCode').value, email = document.getElementById('regEmail').value, password = document.getElementById('regPassword').value;
-            
-            if(!sectionId) return alert("Veuillez choisir une section.");
-            ui.msg.textContent = "Vérification..."; ui.msg.className = "mb-4 text-sm text-center text-gray-600 font-bold";
-            
+            const sectionId = document.getElementById('regSection').value;
+            const codeInput = document.getElementById('regCode').value;
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const password = document.getElementById('regPassword').value;
+
+            if (!sectionId) return alert("Veuillez choisir une section.");
+            if (password.length < 8) {
+                ui.msg.textContent = "Le mot de passe doit contenir au moins 8 caractères.";
+                ui.msg.className = "mb-4 text-sm text-center text-red-600 font-bold";
+                return;
+            }
+
+            ui.msg.textContent = "Vérification...";
+            ui.msg.className = "mb-4 text-sm text-center text-gray-600 font-bold";
+
             try {
-                const { data: sec } = await supabaseClient.from('sections').select('code_parent').eq('id', sectionId).single();
-                if(!sec || sec.code_parent !== codeInput) throw new Error("Code secret parent invalide.");
-                
-                let { error: authErr } = await supabaseClient.auth.signUp({ email, password });
-                
+                const { data: authData, error: authErr } = await supabaseClient.auth.signUp({ email, password });
+
                 if (authErr && authErr.message.includes('already registered')) {
                     const { error: loginErr } = await supabaseClient.auth.signInWithPassword({ email, password });
                     if (loginErr) throw new Error("Ce compte existe déjà. Mot de passe incorrect.");
-                } else if (authErr) { throw authErr; }
+                } else if (authErr) {
+                    throw authErr;
+                } else if (!authData?.session) {
+                    ui.msg.textContent = "Un e-mail de confirmation vient de vous être envoyé. Confirmez-le puis validez à nouveau ce formulaire.";
+                    ui.msg.className = "mb-4 text-sm text-center text-parent-primary dark:text-red-400 font-bold";
+                    return;
+                }
 
-                const { data: existingSub } = await supabaseClient.from('newsletter_subscribers').select('id').eq('email', email).eq('section_id', sectionId).maybeSingle();
-                if (existingSub) { await supabaseClient.from('newsletter_subscribers').update({ is_subscribed: true }).eq('id', existingSub.id); } 
-                else { await supabaseClient.from('newsletter_subscribers').insert([{ section_id: sectionId, email: email, is_subscribed: true }]); }
+                const { error: rpcErr } = await supabaseClient.rpc('join_section_as_parent', {
+                    p_section_id: parseInt(sectionId, 10),
+                    p_code: codeInput
+                });
+                if (rpcErr) {
+                    await supabaseClient.auth.signOut();
+                    throw new Error(rpcErr.message);
+                }
 
                 await showDashboard();
-            } catch (err) { ui.msg.textContent = err.message; ui.msg.className = "mb-4 text-sm text-center text-red-600 font-bold"; }
+            } catch (err) {
+                ui.msg.textContent = err.message;
+                ui.msg.className = "mb-4 text-sm text-center text-red-600 font-bold";
+            }
         });
 
         const logoutAction = async () => { await supabaseClient.auth.signOut(); window.location.reload(); };
@@ -456,166 +525,226 @@
         document.getElementById('logoutBtnMain').addEventListener('click', logoutAction);
 
         document.getElementById('forgotPasswordBtn').addEventListener('click', async () => {
-            const email = document.getElementById('loginEmail').value;
-            if (!email) { ui.msg.textContent = "Veuillez entrer votre e-mail dans le champ ci-dessus."; ui.msg.className = "mb-4 text-sm text-center font-medium text-red-600"; return; }
-            ui.msg.textContent = "Envoi du lien..."; ui.msg.className = "mb-4 text-sm text-center font-medium text-gray-600";
+            const email = document.getElementById('loginEmail').value.trim();
+            if (!email) {
+                ui.msg.textContent = "Veuillez entrer votre e-mail dans le champ ci-dessus.";
+                ui.msg.className = "mb-4 text-sm text-center font-medium text-red-600";
+                return;
+            }
+            ui.msg.textContent = "Envoi du lien...";
+            ui.msg.className = "mb-4 text-sm text-center font-medium text-gray-600";
             const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
                 redirectTo: window.location.origin + '/reset_password.html'
             });
-            if (error) { ui.msg.textContent = error.message; ui.msg.className = "mb-4 text-sm text-center font-medium text-red-600"; }
-            else { ui.msg.textContent = "E-mail envoyé (vérifiez vos spams)."; ui.msg.className = "mb-4 text-sm text-center font-medium text-parent-primary dark:text-red-400"; }
+            if (error) {
+                ui.msg.textContent = error.message;
+                ui.msg.className = "mb-4 text-sm text-center font-medium text-red-600";
+            } else {
+                ui.msg.textContent = "E-mail envoyé (vérifiez vos spams).";
+                ui.msg.className = "mb-4 text-sm text-center font-medium text-parent-primary dark:text-red-400";
+            }
         });
 
         document.getElementById('updatePasswordBtn').addEventListener('click', async () => {
-            const newPassword = document.getElementById('newPassword').value; const msg = document.getElementById('updatePasswordMsg');
-            if (!newPassword || newPassword.length < 6) { msg.textContent = "Min. 6 caractères."; msg.className = "mt-2 text-sm font-medium text-red-600"; return; }
+            const newPassword = document.getElementById('newPassword').value;
+            const msg = document.getElementById('updatePasswordMsg');
+            if (!newPassword || newPassword.length < 8) {
+                msg.textContent = "Min. 8 caractères.";
+                msg.className = "mt-2 text-sm font-medium text-red-600";
+                return;
+            }
             const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
-            if (error) { msg.textContent = error.message; msg.className = "mt-2 text-sm font-medium text-red-600"; } 
-            else { msg.textContent = "Mot de passe mis à jour !"; msg.className = "mt-2 text-sm font-medium text-parent-primary dark:text-red-400"; document.getElementById('newPassword').value = ""; }
+            if (error) {
+                msg.textContent = error.message;
+                msg.className = "mt-2 text-sm font-medium text-red-600";
+            } else {
+                msg.textContent = "Mot de passe mis à jour !";
+                msg.className = "mt-2 text-sm font-medium text-parent-primary dark:text-red-400";
+                document.getElementById('newPassword').value = "";
+            }
         });
 
-        // --- NOUVEAU : GESTION DE L'AJOUT D'UNE SECTION DEPUIS LE DASHBOARD ---
+        // --- AJOUT D'UNE SECTION DEPUIS LE DASHBOARD (VIA RPC SÉCURISÉE) ---
         document.getElementById('addSectionForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = document.getElementById('addSectionBtn'); const msg = document.getElementById('addSectionMsg');
-            const sectionId = parseInt(document.getElementById('newSectionSelect').value);
+            const btn = document.getElementById('addSectionBtn');
+            const msg = document.getElementById('addSectionMsg');
+            const sectionId = parseInt(document.getElementById('newSectionSelect').value, 10);
             const password = document.getElementById('newSectionPassword').value;
 
-            if(!sectionId) return;
-            btn.disabled = true; btn.textContent = "..."; msg.textContent = "";
+            if (!sectionId) return;
+            btn.disabled = true;
+            btn.textContent = "...";
+            msg.textContent = "";
 
             try {
-                const email = await getActiveEmail();
-                
-                // Vérifier si la section n'est pas déjà dans les abonnements du parent
-                if (parentSections.some(s => s.section_id === sectionId)) throw new Error("Section déjà débloquée.");
+                if (parentSections.some(s => s.section_id === sectionId)) {
+                    throw new Error("Section déjà débloquée.");
+                }
 
-                // Vérifier le code secret dans la DB
-                const { data: sec } = await supabaseClient.from('sections').select('code_parent').eq('id', sectionId).single();
-                if(!sec || sec.code_parent !== password) throw new Error("Code secret parent invalide.");
+                const { error: rpcErr } = await supabaseClient.rpc('join_section_as_parent', {
+                    p_section_id: sectionId,
+                    p_code: password
+                });
+                if (rpcErr) throw new Error(rpcErr.message);
 
-                // Ajouter l'abonnement
-                const { error } = await supabaseClient.from('newsletter_subscribers').insert([{ section_id: sectionId, email: email, is_subscribed: true }]);
-                if (error) throw error;
-
-                msg.textContent = "Section débloquée avec succès !"; msg.className = "text-xs font-bold text-green-600";
+                msg.textContent = "Section débloquée avec succès !";
+                msg.className = "text-xs font-bold text-green-600";
                 document.getElementById('newSectionPassword').value = '';
-                
-                // On recharge tout le dashboard pour mettre à jour le calendrier et les listes
-                await showDashboard(); 
+                await showDashboard();
             } catch (err) {
-                msg.textContent = err.message; msg.className = "text-xs font-bold text-red-600";
+                msg.textContent = err.message;
+                msg.className = "text-xs font-bold text-red-600";
             } finally {
-                btn.disabled = false; btn.textContent = "Valider";
+                btn.disabled = false;
+                btn.textContent = "Valider";
             }
         });
 
         async function loadPmChefs() {
             const sectionIds = parentSections.map(s => s.section_id);
-            const { data } = await supabaseClient.from('admins').select('email, first_name, last_name, totem, section_id').in('section_id', sectionIds);
             const select = document.getElementById('pmChef');
-            
-            if(data && data.length > 0) { 
+            if (sectionIds.length === 0) {
+                select.innerHTML = '<option value="">Aucun chef trouvé</option>';
+                return;
+            }
+            const { data } = await supabaseClient
+                .from('admins')
+                .select('email, first_name, last_name, totem, section_id')
+                .in('section_id', sectionIds);
+
+            if (data && data.length > 0) {
                 let optionsHtml = '<option value="">-- Choisir un chef --</option>';
                 allUniteSections.forEach(sec => {
                     const chefsInSection = data.filter(c => c.section_id === sec.id);
-                    if(chefsInSection.length > 0) {
-                        optionsHtml += `<optgroup label="Staff ${sec.nom}">`;
-                        chefsInSection.forEach(c => { optionsHtml += `<option value="${c.email}">${c.first_name} "${c.totem || ''}" ${c.last_name}</option>`; });
+                    if (chefsInSection.length > 0) {
+                        optionsHtml += `<optgroup label="Staff ${escapeHtml(sec.nom)}">`;
+                        chefsInSection.forEach(c => {
+                            optionsHtml += `<option value="${escapeHtml(c.email)}">${escapeHtml(c.first_name)} "${escapeHtml(c.totem || '')}" ${escapeHtml(c.last_name)}</option>`;
+                        });
                         optionsHtml += `</optgroup>`;
                     }
                 });
                 select.innerHTML = optionsHtml;
-            } 
-            else { select.innerHTML = '<option value="">Aucun chef trouvé</option>'; }
+            } else {
+                select.innerHTML = '<option value="">Aucun chef trouvé</option>';
+            }
         }
 
         document.getElementById('parentToChefMailForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = document.getElementById('submitPmBtn'), statusText = document.getElementById('pmStatusMessage');
-            btn.disabled = true; btn.textContent = 'Envoi en cours...'; statusText.textContent = '';
+            const btn = document.getElementById('submitPmBtn');
+            const statusText = document.getElementById('pmStatusMessage');
+            btn.disabled = true;
+            btn.textContent = 'Envoi en cours...';
+            statusText.textContent = '';
+
             try {
                 const parentEmail = await getActiveEmail();
-                
-                // NOUVEAU : Récupérer le token de session
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 const token = session.access_token;
 
                 const response = await fetch('https://azimut-api.onrender.com/api/v1/send-parent-to-chef-email', {
-                    method: 'POST', 
-                    headers: { 
+                    method: 'POST',
+                    headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}` // On ajoute le passeport de sécurité !
+                        'Authorization': `Bearer ${token}`
                     },
-                    body: JSON.stringify({ chef_email: document.getElementById('pmChef').value, subject: document.getElementById('pmSubject').value, message: document.getElementById('pmMessage').value, parent_email: parentEmail })
+                    body: JSON.stringify({
+                        chef_email: document.getElementById('pmChef').value,
+                        subject: document.getElementById('pmSubject').value,
+                        message: document.getElementById('pmMessage').value,
+                        parent_email: parentEmail
+                    })
                 });
                 const data = await response.json();
-                if (response.ok) { statusText.textContent = data.message; statusText.className = "mt-2 text-sm text-parent-primary dark:text-red-400 font-bold"; document.getElementById('parentToChefMailForm').reset(); }
-                else throw new Error(data.detail);
-            } catch (err) { statusText.textContent = err.message; statusText.className = "mt-2 text-sm text-red-600 font-bold"; }
-            finally { btn.disabled = false; btn.textContent = "Envoyer le message au chef"; }
+                if (response.ok) {
+                    statusText.textContent = data.message;
+                    statusText.className = "mt-2 text-sm text-parent-primary dark:text-red-400 font-bold";
+                    document.getElementById('parentToChefMailForm').reset();
+                } else {
+                    throw new Error(data.detail || "Erreur lors de l'envoi.");
+                }
+            } catch (err) {
+                statusText.textContent = err.message;
+                statusText.className = "mt-2 text-sm text-red-600 font-bold";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Envoyer le message au chef";
+            }
         });
 
         async function loadChildren() {
             const email = await getActiveEmail();
-            
-            // NOUVEAU : On utilise .or() pour récupérer les enfants où le parent_email OU le co_parent_email correspond !
-            const { data } = await supabaseClient.from('children').select('*').or(`parent_email.eq.${email},co_parent_email.eq.${email}`);
-            
-            const list = document.getElementById('childrenList'), absSelect = document.getElementById('absChild');
+            const { data } = await supabaseClient
+                .from('children')
+                .select('*')
+                .or(`parent_email.eq."${email}",co_parent_email.eq."${email}"`);
+
+            const list = document.getElementById('childrenList');
+            const absSelect = document.getElementById('absChild');
             childrenDataMap = {};
-            
+
             if (!data || data.length === 0) {
                 list.innerHTML = `<p class="text-sm text-gray-500 italic mt-2">Aucun enfant ajouté.</p>`;
-                absSelect.innerHTML = `<option value="">Ajoutez d'abord un enfant</option>`; return;
+                absSelect.innerHTML = `<option value="">Ajoutez d'abord un enfant</option>`;
+                return;
             }
-            
+
             list.innerHTML = data.map(c => {
                 childrenDataMap[c.id] = c;
                 const sectionName = allUniteSections.find(s => s.id === c.section_id)?.nom || "Section";
-                
+
                 return `
                 <div class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800 flex flex-col gap-3 shadow-sm hover:shadow-md transition-shadow">
                     <div class="flex justify-between items-start">
                         <div>
-                            <button onclick="editChild(${c.id})" class="text-lg font-bold text-gray-900 dark:text-white hover:text-parent-primary dark:hover:text-red-400 hover:underline flex items-center gap-2">
-                                ${c.first_name} ${c.last_name}
+                            <button onclick="editChild(${Number(c.id)})" class="text-lg font-bold text-gray-900 dark:text-white hover:text-parent-primary dark:hover:text-red-400 hover:underline flex items-center gap-2">
+                                ${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}
                                 <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                             </button>
-                            <p class="text-xs font-bold text-parent-primary dark:text-red-400 uppercase tracking-wider mt-1">${sectionName}</p>
+                            <p class="text-xs font-bold text-parent-primary dark:text-red-400 uppercase tracking-wider mt-1">${escapeHtml(sectionName)}</p>
                             ${c.allergies ? `<p class="text-xs text-red-600 font-medium mt-1">⚠️ Allergies signalées</p>` : ''}
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        ${c.medical_file_url ? `<button onclick="openSecureDocument('${c.medical_file_url}')" class="text-xs bg-white border border-gray-200 px-3 py-1.5 rounded-full text-gray-700 hover:border-parent-primary hover:text-parent-primary dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-red-400 dark:hover:text-red-400 transition-colors flex items-center gap-1 font-medium">Médical</button>` : ''}
-                        ${c.parental_auth_url ? `<button onclick="openSecureDocument('${c.parental_auth_url}')" class="text-xs bg-white border border-gray-200 px-3 py-1.5 rounded-full text-gray-700 hover:border-parent-primary hover:text-parent-primary dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-red-400 dark:hover:text-red-400 transition-colors flex items-center gap-1 font-medium">Autorisation</button>` : ''}
-                        ${c.insurance_file_url ? `<button onclick="openSecureDocument('${c.insurance_file_url}')" class="text-xs bg-white border border-gray-200 px-3 py-1.5 rounded-full text-gray-700 hover:border-parent-primary hover:text-parent-primary dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-red-400 dark:hover:text-red-400 transition-colors flex items-center gap-1 font-medium">Assurance</button>` : ''}
+                        ${c.medical_file_url ? `<button data-doc="${escapeHtml(c.medical_file_url)}" onclick="openSecureDocument(this.dataset.doc)" class="text-xs bg-white border border-gray-200 px-3 py-1.5 rounded-full text-gray-700 hover:border-parent-primary hover:text-parent-primary dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-red-400 dark:hover:text-red-400 transition-colors flex items-center gap-1 font-medium">Médical</button>` : ''}
+                        ${c.parental_auth_url ? `<button data-doc="${escapeHtml(c.parental_auth_url)}" onclick="openSecureDocument(this.dataset.doc)" class="text-xs bg-white border border-gray-200 px-3 py-1.5 rounded-full text-gray-700 hover:border-parent-primary hover:text-parent-primary dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-red-400 dark:hover:text-red-400 transition-colors flex items-center gap-1 font-medium">Autorisation</button>` : ''}
+                        ${c.insurance_file_url ? `<button data-doc="${escapeHtml(c.insurance_file_url)}" onclick="openSecureDocument(this.dataset.doc)" class="text-xs bg-white border border-gray-200 px-3 py-1.5 rounded-full text-gray-700 hover:border-parent-primary hover:text-parent-primary dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-red-400 dark:hover:text-red-400 transition-colors flex items-center gap-1 font-medium">Assurance</button>` : ''}
                     </div>
                 </div>`;
             }).join('');
-            
-            absSelect.innerHTML = `<option value="">-- Choisir --</option>` + data.map(c => `<option value="${c.id}">${c.first_name} ${c.last_name}</option>`).join('');
+
+            absSelect.innerHTML = `<option value="">-- Choisir --</option>` +
+                data.map(c => `<option value="${Number(c.id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</option>`).join('');
         }
 
         window.editChild = async function(id) {
-            currentEditChildId = id; const c = childrenDataMap[id];
-            
-            document.getElementById('cSection').value = c.section_id;
-            document.getElementById('cFirstName').value = c.first_name; document.getElementById('cLastName').value = c.last_name;
-            document.getElementById('cAllergies').value = c.allergies || ''; document.getElementById('cCare').value = c.care_instructions || '';
-            document.getElementById('cP1Name').value = c.parent1_name || ''; document.getElementById('cP1Phone').value = c.parent1_phone || '';
-            document.getElementById('cP2Name').value = c.parent2_name || ''; document.getElementById('cP2Phone').value = c.parent2_phone || '';
-            
-            // Gérer le champ co_parent_email
-            document.getElementById('cCoParentEmail').value = c.co_parent_email || '';
-
-            document.getElementById('cMedicalFile').value = ''; document.getElementById('cAuthFile').value = ''; document.getElementById('cInsuranceFile').value = '';
-            
-            document.getElementById('childErrorMsg').classList.add('hidden');
-            
-            // Sécurité visuelle : Seul le parent créateur peut supprimer l'enfant
+            currentEditChildId = id;
+            const c = childrenDataMap[id];
             const email = await getActiveEmail();
-            if (c.parent_email === email) {
+            const isPrimaryParent = c.parent_email === email;
+
+            document.getElementById('cSection').value = c.section_id;
+            document.getElementById('cFirstName').value = c.first_name;
+            document.getElementById('cLastName').value = c.last_name;
+            document.getElementById('cAllergies').value = c.allergies || '';
+            document.getElementById('cCare').value = c.care_instructions || '';
+            document.getElementById('cP1Name').value = c.parent1_name || '';
+            document.getElementById('cP1Phone').value = c.parent1_phone || '';
+            document.getElementById('cP2Name').value = c.parent2_name || '';
+            document.getElementById('cP2Phone').value = c.parent2_phone || '';
+
+            const coParentInput = document.getElementById('cCoParentEmail');
+            coParentInput.value = c.co_parent_email || '';
+            coParentInput.disabled = !isPrimaryParent;
+
+            document.getElementById('cMedicalFile').value = '';
+            document.getElementById('cAuthFile').value = '';
+            document.getElementById('cInsuranceFile').value = '';
+
+            document.getElementById('childErrorMsg').classList.add('hidden');
+            if (isPrimaryParent) {
                 document.getElementById('deleteChildBtn').classList.remove('hidden');
             } else {
                 document.getElementById('deleteChildBtn').classList.add('hidden');
@@ -625,8 +754,10 @@
             document.getElementById('childModal').classList.remove('hidden');
         };
 
-        document.getElementById('openChildModalBtn').addEventListener('click', () => { 
-            currentEditChildId = null; document.getElementById('childForm').reset();
+        document.getElementById('openChildModalBtn').addEventListener('click', () => {
+            currentEditChildId = null;
+            document.getElementById('childForm').reset();
+            document.getElementById('cCoParentEmail').disabled = false;
 
             // Auto-complétion
             const existingIds = Object.keys(childrenDataMap);
@@ -639,36 +770,63 @@
                 document.getElementById('cCoParentEmail').value = firstChild.co_parent_email || '';
             }
 
-            document.getElementById('childErrorMsg').classList.add('hidden'); document.getElementById('deleteChildBtn').classList.add('hidden');
+            document.getElementById('childErrorMsg').classList.add('hidden');
+            document.getElementById('deleteChildBtn').classList.add('hidden');
             document.getElementById('modalTitle').textContent = "Ajouter un enfant";
-            document.getElementById('childModal').classList.remove('hidden'); 
+            document.getElementById('childModal').classList.remove('hidden');
         });
 
-        document.getElementById('closeChildModalBtn').addEventListener('click', () => document.getElementById('childModal').classList.add('hidden'));
+        document.getElementById('closeChildModalBtn').addEventListener('click', () => {
+            document.getElementById('childModal').classList.add('hidden');
+        });
+
+        function extractStorageFileName(urlOrFilename) {
+            if (!urlOrFilename) return null;
+            let fileName = urlOrFilename;
+            if (fileName.includes('/')) {
+                fileName = fileName.split('/').pop();
+            }
+            return fileName.split('?')[0];
+        }
 
         document.getElementById('deleteChildBtn').addEventListener('click', async () => {
             if (!currentEditChildId) return;
             const c = childrenDataMap[currentEditChildId];
-            if (!confirm(`ATTENTION : Êtes-vous sûr de vouloir supprimer définitivement la fiche de ${c.first_name} ${c.last_name} ? Toutes ses absences liées seront également supprimées.`)) return;
+            if (!confirm(`ATTENTION : Êtes-vous sûr de vouloir supprimer définitivement la fiche de ${c.first_name} ${c.last_name} ? Toutes ses absences et documents PDF liés seront également supprimés.`)) return;
 
             try {
+                // RGPD : suppression effective des PDF dans le bucket Storage
+                const filesToRemove = [
+                    extractStorageFileName(c.medical_file_url),
+                    extractStorageFileName(c.parental_auth_url),
+                    extractStorageFileName(c.insurance_file_url)
+                ].filter(Boolean);
+
+                if (filesToRemove.length > 0) {
+                    const { error: storageErr } = await supabaseClient.storage.from('medical_files').remove(filesToRemove);
+                    if (storageErr) console.error("Erreur suppression PDF Storage:", storageErr);
+                }
+
                 await supabaseClient.from('absences').delete().eq('child_id', currentEditChildId);
                 const { error } = await supabaseClient.from('children').delete().eq('id', currentEditChildId);
                 if (error) throw error;
-                document.getElementById('childModal').classList.add('hidden'); await showDashboard();
-            } catch (err) { alert("Erreur lors de la suppression de l'enfant : " + err.message); }
+
+                document.getElementById('childModal').classList.add('hidden');
+                await showDashboard();
+            } catch (err) {
+                alert("Erreur lors de la suppression de l'enfant : " + err.message);
+            }
         });
 
         async function uploadPdf(fileInput, email) {
-            if (fileInput.files.length === 0) return null; 
+            if (fileInput.files.length === 0) return null;
             const file = fileInput.files[0];
-            
-            if (file.size > (300 * 1024)) {
-                // On envoie un code spécifique avec le nom du fichier
+
+            if (file.size > MAX_PDF_BYTES) {
                 throw new Error(`FILE_TOO_LARGE|${file.name}`);
             }
-            
-            const safeName = file.name.replace(/[^a-zA-Z0-9.]/g, '_'); 
+
+            const safeName = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
             const fileName = `${email}_${Date.now()}_${safeName}`;
             const { error: uploadErr } = await supabaseClient.storage.from('medical_files').upload(fileName, file);
             if (uploadErr) throw uploadErr;
@@ -676,15 +834,18 @@
         }
 
         document.getElementById('childForm').addEventListener('submit', async (e) => {
-            e.preventDefault(); 
-            const btn = document.getElementById('saveChildBtn'), errorMsgBlock = document.getElementById('childErrorMsg');
-            btn.disabled = true; btn.textContent = "Sauvegarde..."; errorMsgBlock.classList.add('hidden'); 
-            
+            e.preventDefault();
+            const btn = document.getElementById('saveChildBtn');
+            const errorMsgBlock = document.getElementById('childErrorMsg');
+            btn.disabled = true;
+            btn.textContent = "Sauvegarde...";
+            errorMsgBlock.classList.add('hidden');
+
             try {
-                const email = await getActiveEmail(); 
-                const chosenSectionId = parseInt(document.getElementById('cSection').value);
-                const coParentMail = document.getElementById('cCoParentEmail').value.trim() || null;
-                
+                const email = await getActiveEmail();
+                const chosenSectionId = parseInt(document.getElementById('cSection').value, 10);
+                const coParentMail = document.getElementById('cCoParentEmail').value.trim().toLowerCase() || null;
+
                 let medUrl = currentEditChildId ? childrenDataMap[currentEditChildId].medical_file_url : null;
                 let authUrl = currentEditChildId ? childrenDataMap[currentEditChildId].parental_auth_url : null;
                 let insUrl = currentEditChildId ? childrenDataMap[currentEditChildId].insurance_file_url : null;
@@ -695,40 +856,43 @@
 
                 const childData = {
                     section_id: chosenSectionId,
-                    first_name: document.getElementById('cFirstName').value, 
-                    last_name: document.getElementById('cLastName').value,
-                    allergies: document.getElementById('cAllergies').value, 
-                    care_instructions: document.getElementById('cCare').value,
-                    parent1_name: document.getElementById('cP1Name').value, 
-                    parent1_phone: document.getElementById('cP1Phone').value,
-                    parent2_name: document.getElementById('cP2Name').value, 
-                    parent2_phone: document.getElementById('cP2Phone').value,
-                    co_parent_email: coParentMail, 
-                    medical_file_url: medUrl, 
-                    parental_auth_url: authUrl, 
+                    first_name: document.getElementById('cFirstName').value.trim(),
+                    last_name: document.getElementById('cLastName').value.trim(),
+                    allergies: document.getElementById('cAllergies').value.trim(),
+                    care_instructions: document.getElementById('cCare').value.trim(),
+                    parent1_name: document.getElementById('cP1Name').value.trim(),
+                    parent1_phone: document.getElementById('cP1Phone').value.trim(),
+                    parent2_name: document.getElementById('cP2Name').value.trim(),
+                    parent2_phone: document.getElementById('cP2Phone').value.trim(),
+                    medical_file_url: medUrl,
+                    parental_auth_url: authUrl,
                     insurance_file_url: insUrl
                 };
 
                 if (currentEditChildId) {
-                    // Sécurité : On s'assure qu'un co_parent qui édite ne s'approprie pas l'enfant
+                    const existing = childrenDataMap[currentEditChildId];
+                    // Seul le parent principal peut modifier co_parent_email (cohérent avec le trigger SQL)
+                    if (existing.parent_email === email) {
+                        childData.co_parent_email = coParentMail;
+                    }
                     const { error } = await supabaseClient.from('children').update(childData).eq('id', currentEditChildId);
                     if (error) throw error;
                 } else {
-                    // Création : on fixe l'email du parent créateur
                     childData.parent_email = email;
+                    childData.co_parent_email = coParentMail;
                     const { error } = await supabaseClient.from('children').insert([childData]);
                     if (error) throw error;
                 }
-                
-                document.getElementById('childModal').classList.add('hidden'); await showDashboard();
-            } catch (err) { 
-                errorMsgBlock.classList.remove('hidden'); 
+
+                document.getElementById('childModal').classList.add('hidden');
+                await showDashboard();
+            } catch (err) {
+                errorMsgBlock.classList.remove('hidden');
                 errorMsgBlock.className = "bg-red-50 text-red-600 border border-red-200 rounded-lg p-3 text-sm font-medium text-center";
-                
-                // Si c'est notre erreur de fichier trop lourd, on utilise innerHTML pour rendre le lien cliquable
+
                 if (err.message.startsWith("FILE_TOO_LARGE")) {
                     const fileName = escapeHtml(err.message.split("|")[1] || "");
-                    errorMsgBlock.innerHTML = `Le fichier <b>"${fileName}"</b> est trop lourd. <br> Compressez-le via <a href="https://pdf.pi7.org/compress-pdf-to-300kb" target="_blank" class="underline font-bold text-red-800">ce site gratuit (pi7.org)</a>, puis réessayez.
+                    errorMsgBlock.innerHTML = `Le fichier <b>"${fileName}"</b> est trop lourd. <br> Compressez-le via <a href="https://pdf.pi7.org/compress-pdf-to-300kb" rel="noopener noreferrer" target="_blank" class="underline font-bold text-red-800">ce site gratuit (pi7.org)</a>, puis réessayez.
                         <div class="text-center mt-2 text-xs text-gray-400">
                             Besoin d'aide ? <a href="../tutorial.html#file-too-large" class="underline hover:text-gray-600 transition-colors" target="_blank">Voir le tutoriel.</a>
                         </div>`;
@@ -740,64 +904,78 @@
                     helpDiv.innerHTML = 'Besoin d\'aide ? <a href="../tutorial.html#file-too-large" class="underline hover:text-gray-600 transition-colors" target="_blank">Voir le tutoriel.</a>';
                     errorMsgBlock.appendChild(helpDiv);
                 }
-            } finally { 
-                btn.disabled = false; 
-                btn.textContent = "Enregistrer"; 
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Enregistrer";
             }
         });
 
         document.getElementById('absChild').addEventListener('change', async (e) => {
-            const childId = e.target.value; const selectEvent = document.getElementById('absEvent');
-            if(!childId) { selectEvent.innerHTML = '<option value="">-- Choisir un enfant d\'abord --</option>'; return; }
+            const childId = e.target.value;
+            const selectEvent = document.getElementById('absEvent');
+            if (!childId) {
+                selectEvent.innerHTML = '<option value="">-- Choisir un enfant d\'abord --</option>';
+                return;
+            }
             const child = childrenDataMap[childId];
-            const { data } = await supabaseClient.from('events').select('id, title, start_time').eq('section_id', child.section_id).gte('start_time', new Date().toISOString()).order('start_time', {ascending: true});
-            if (!data || data.length === 0) { selectEvent.innerHTML = `<option value="">Aucun événement futur</option>`; return; }
-            selectEvent.innerHTML = `<option value="">-- Choisir --</option>` + data.map(e => `<option value="${e.id}">${e.title} (${new Date(e.start_time).toLocaleDateString('fr-FR', {day:'2-digit',month:'2-digit'})})</option>`).join('');
+            const { data } = await supabaseClient
+                .from('events')
+                .select('id, title, start_time')
+                .eq('section_id', child.section_id)
+                .gte('start_time', new Date().toISOString())
+                .order('start_time', { ascending: true });
+
+            if (!data || data.length === 0) {
+                selectEvent.innerHTML = `<option value="">Aucun événement futur</option>`;
+                return;
+            }
+            selectEvent.innerHTML = `<option value="">-- Choisir --</option>` +
+                data.map(ev => `<option value="${Number(ev.id)}">${escapeHtml(ev.title)} (${new Date(ev.start_time).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })})</option>`).join('');
         });
 
         document.getElementById('absenceForm').addEventListener('submit', async (e) => {
-            e.preventDefault(); const msg = document.getElementById('absenceMsg'); msg.textContent = "Envoi...";
+            e.preventDefault();
+            const msg = document.getElementById('absenceMsg');
+            msg.textContent = "Envoi...";
             try {
-                const childId = document.getElementById('absChild').value, eventId = document.getElementById('absEvent').value, reason = document.getElementById('absReason').value;
+                const childId = document.getElementById('absChild').value;
+                const eventId = document.getElementById('absEvent').value;
+                const reason = document.getElementById('absReason').value.trim();
                 if (!childId || !eventId) throw new Error("Sélection manquante.");
-                const { error } = await supabaseClient.from('absences').insert([{ child_id: childId, event_id: eventId, reason: reason }]);
+                const { error } = await supabaseClient.from('absences').insert([{ child_id: childId, event_id: eventId, reason }]);
                 if (error) throw error;
-                msg.textContent = "Absence signalée !"; msg.className = "text-sm text-center mt-2 text-parent-primary dark:text-red-400 font-bold"; document.getElementById('absReason').value = "";
-            } catch (err) { msg.textContent = err.message; msg.className = "text-sm text-center mt-2 text-red-500 font-bold"; }
+                msg.textContent = "Absence signalée !";
+                msg.className = "text-sm text-center mt-2 text-parent-primary dark:text-red-400 font-bold";
+                document.getElementById('absReason').value = "";
+            } catch (err) {
+                msg.textContent = err.message;
+                msg.className = "text-sm text-center mt-2 text-red-500 font-bold";
+            }
         });
 
-            async function exportCalendarICS() {
+        async function exportCalendarICS() {
             const sectionIds = parentSections.map(s => s.section_id);
-            if(sectionIds.length === 0) { alert("Vous n'êtes abonné à aucune section."); return; }
-            
-            // Récupérer les événements
+            if (sectionIds.length === 0) { alert("Vous n'êtes abonné à aucune section."); return; }
+
             const { data, error } = await supabaseClient.from('events').select('*, sections(nom)').in('section_id', sectionIds);
             if (error) { alert("Erreur lors de la récupération des événements."); return; }
             if (!data || data.length === 0) { alert("Aucun événement à exporter pour le moment."); return; }
 
-            // Création de l'entête du fichier ICS
             let icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Azimut App//FR\nCALSCALE:GREGORIAN\n";
-            
-            // Formatage de la date en format ICS (YYYYMMDDTHHMMSSZ)
-            const formatDate = (dateString) => {
-                const d = new Date(dateString);
-                return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-            };
+            const formatDate = (dateString) => new Date(dateString).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 
-            // Ajout de chaque événement
             data.forEach(e => {
                 icsContent += "BEGIN:VEVENT\n";
                 icsContent += `DTSTART:${formatDate(e.start_time)}\n`;
                 icsContent += `DTEND:${formatDate(e.end_time)}\n`;
                 icsContent += `SUMMARY:[${e.sections.nom}] ${e.title}\n`;
-                if(e.description) icsContent += `DESCRIPTION:${e.description.replace(/\n/g, '\\n')}\n`;
-                if(e.location) icsContent += `LOCATION:${e.location}\n`;
+                if (e.description) icsContent += `DESCRIPTION:${e.description.replace(/\n/g, '\\n')}\n`;
+                if (e.location) icsContent += `LOCATION:${e.location}\n`;
                 icsContent += "END:VEVENT\n";
             });
 
             icsContent += "END:VCALENDAR";
 
-            // Création et téléchargement du fichier
             const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
             const link = document.createElement('a');
             link.href = window.URL.createObjectURL(blob);
@@ -809,55 +987,61 @@
 
         function initParentCalendar() {
             if (parentCalendarInstance) parentCalendarInstance.destroy();
-            
+
             const sectionIds = parentSections.map(s => s.section_id);
-            if(sectionIds.length === 0) {
+            if (sectionIds.length === 0) {
                 document.getElementById('calendarLegend').innerHTML = '';
                 return;
             }
 
-            // Génération de la légende dynamique (couleur déterministe par nom de section)
             const legendContainer = document.getElementById('calendarLegend');
             legendContainer.innerHTML = parentSections.map(sec => {
                 const color = getSectionColor(sec.nom);
-                return `<div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full" style="background-color: ${color}"></div><span class="text-gray-600 dark:text-gray-300">${sec.nom}</span></div>`;
+                return `<div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full" style="background-color: ${color}"></div><span class="text-gray-600 dark:text-gray-300">${escapeHtml(sec.nom)}</span></div>`;
             }).join('');
 
             parentCalendarInstance = new FullCalendar.Calendar(document.getElementById('parentCalendar'), {
-                initialView: 'dayGridMonth', locale: 'fr', firstDay: 1,
+                initialView: 'dayGridMonth',
+                locale: 'fr',
+                firstDay: 1,
                 headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth' },
                 events: async function(info, successCallback, failureCallback) {
                     const { data, error } = await supabaseClient.from('events').select('*, sections(nom)').in('section_id', sectionIds);
-                    if (error) failureCallback(error);
-                    else {
+                    if (error) {
+                        failureCallback(error);
+                    } else {
                         successCallback(data.map(e => {
                             const bgColor = getSectionColor(e.sections?.nom || '');
-
-                            return { 
-                                id: e.id, 
-                                title: `[${e.sections.nom}] ${e.title}`, 
-                                start: new Date(e.start_time), 
-                                end: new Date(e.end_time), 
-                                extendedProps: { description: e.description, location: e.location }, 
-                                backgroundColor: bgColor, 
-                                borderColor: bgColor 
+                            return {
+                                id: e.id,
+                                title: `[${e.sections.nom}] ${e.title}`,
+                                start: new Date(e.start_time),
+                                end: new Date(e.end_time),
+                                extendedProps: { description: e.description, location: e.location },
+                                backgroundColor: bgColor,
+                                borderColor: bgColor
                             };
                         }));
                     }
                 },
-                eventClick: function(info) { alert(`Événement : ${info.event.title}\nLieu : ${info.event.extendedProps.location || "Non précisé"}\nDétails : ${info.event.extendedProps.description || "Aucun"}`); }
+                eventClick: function(info) {
+                    alert(`Événement : ${info.event.title}\nLieu : ${info.event.extendedProps.location || "Non précisé"}\nDétails : ${info.event.extendedProps.description || "Aucun"}`);
+                }
             });
             parentCalendarInstance.render();
         }
 
         function renderNewsletterToggles() {
             const container = document.getElementById('newsletterTogglesList');
-            if(parentSections.length === 0) { container.innerHTML = '<p class="text-sm text-gray-500 italic">Aucune section débloquée.</p>'; return; }
-            
+            if (parentSections.length === 0) {
+                container.innerHTML = '<p class="text-sm text-gray-500 italic">Aucune section débloquée.</p>';
+                return;
+            }
+
             container.innerHTML = parentSections.map(sub => `
                 <div class="flex items-center justify-between bg-gray-50 p-3 rounded-lg border border-gray-100">
-                    <span class="text-sm font-bold text-gray-800">${sub.nom}</span>
-                    <button onclick="toggleSub(${sub.section_id}, ${sub.is_subscribed})" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${sub.is_subscribed ? 'border-2 border-red-500 text-red-500 hover:bg-red-50' : 'bg-parent-primary text-white hover:bg-parent-dark'}">
+                    <span class="text-sm font-bold text-gray-800">${escapeHtml(sub.nom)}</span>
+                    <button onclick="toggleSub(${Number(sub.section_id)}, ${Boolean(sub.is_subscribed)})" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${sub.is_subscribed ? 'border-2 border-red-500 text-red-500 hover:bg-red-50' : 'bg-parent-primary text-white hover:bg-parent-dark'}">
                         ${sub.is_subscribed ? 'Se désabonner' : "S'abonner"}
                     </button>
                 </div>
@@ -866,23 +1050,20 @@
 
         window.toggleSub = async function(sectionId, currentStatus) {
             const activeEmail = await getActiveEmail();
-            await supabaseClient.from('newsletter_subscribers').update({ is_subscribed: !currentStatus }).eq('email', activeEmail).eq('section_id', sectionId);
+            await supabaseClient
+                .from('newsletter_subscribers')
+                .update({ is_subscribed: !currentStatus })
+                .eq('email', activeEmail)
+                .eq('section_id', sectionId);
             const sub = parentSections.find(s => s.section_id === sectionId);
-            if(sub) sub.is_subscribed = !currentStatus;
+            if (sub) sub.is_subscribed = !currentStatus;
             renderNewsletterToggles();
         };
 
         // --- SÉCURITÉ : GÉNÉRATION DE LIENS TEMPORAIRES (60s) ---
         async function getSecureFileUrl(publicUrlOrFilename) {
-            if (!publicUrlOrFilename) return null;
-            
-            // Correction : On extrait toujours le nom brut du fichier, 
-            // peu importe le format (public, signed ou brut) de l'ancienne URL stockée
-            let fileName = publicUrlOrFilename;
-            if (publicUrlOrFilename.includes('/')) {
-                const parts = publicUrlOrFilename.split('/');
-                fileName = parts[parts.length - 1];
-            }
+            const fileName = extractStorageFileName(publicUrlOrFilename);
+            if (!fileName) return null;
 
             const { data, error } = await supabaseClient
                 .storage
@@ -905,7 +1086,7 @@
             }
         };
 
-        // --- NOUVEAU : CHARGEMENT DES GOÛTERS (Côté Parent) ---
+        // --- CHARGEMENT DES GOÛTERS (Côté Parent) ---
         async function loadSnackPlanning() {
             const list = document.getElementById('snackList');
             if (!list) return;
@@ -916,7 +1097,6 @@
                 return;
             }
 
-            // 1. On récupère les événements à venir où au moins un enfant est assigné
             const { data: events, error } = await supabaseClient
                 .from('events')
                 .select('id, title, start_time, section_id, food_child_id, drink_child_id, sections(nom)')
@@ -931,14 +1111,12 @@
                 return;
             }
 
-            // 2. On récupère tous les ID d'enfants concernés
             const childIds = new Set();
             events.forEach(ev => {
                 if (ev.food_child_id) childIds.add(ev.food_child_id);
                 if (ev.drink_child_id) childIds.add(ev.drink_child_id);
             });
 
-            // 3. On va chercher leurs Prénoms/Noms dans la BDD
             const { data: childrenData } = await supabaseClient
                 .from('children')
                 .select('id, first_name, last_name')
@@ -949,39 +1127,35 @@
                 childrenData.forEach(c => childrenMap[c.id] = `${c.first_name} ${c.last_name}`);
             }
 
-            // 4. On génère l'affichage HTML
             let html = '';
             events.forEach(ev => {
                 const dateObj = new Date(ev.start_time);
                 const dateStr = dateObj.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: 'long' });
-                
-                const foodName = ev.food_child_id ? (childrenMap[ev.food_child_id] || 'Inconnu') : '-';
-                const drinkName = ev.drink_child_id ? (childrenMap[ev.drink_child_id] || 'Inconnu') : '-';
 
-                // VERIFICATION MAGIQUE : Est-ce que cet enfant m'appartient ? 
-                const isMyFood = ev.food_child_id && childrenDataMap[ev.food_child_id];
-                const isMyDrink = ev.drink_child_id && childrenDataMap[ev.drink_child_id];
+                const isMyFood = Boolean(ev.food_child_id && childrenDataMap[ev.food_child_id]);
+                const isMyDrink = Boolean(ev.drink_child_id && childrenDataMap[ev.drink_child_id]);
 
-                // Affichage personnalisé si c'est l'enfant du parent connecté
-                const foodDisplay = isMyFood 
-                    ? `<span class="text-parent-primary dark:text-red-400 font-bold bg-parent-light dark:bg-red-900/30 px-2 py-0.5 rounded">${foodName} (C'est vous !)</span>`
-                    : `<span class="text-gray-700 dark:text-gray-300 font-medium">${foodName}</span>`;
+                const foodName = ev.food_child_id ? (childrenMap[ev.food_child_id] || 'Une autre famille') : '-';
+                const drinkName = ev.drink_child_id ? (childrenMap[ev.drink_child_id] || 'Une autre famille') : '-';
 
-                const drinkDisplay = isMyDrink 
-                    ? `<span class="text-parent-primary dark:text-red-400 font-bold bg-parent-light dark:bg-red-900/30 px-2 py-0.5 rounded">${drinkName} (C'est vous !)</span>`
-                    : `<span class="text-gray-700 dark:text-gray-300 font-medium">${drinkName}</span>`;
+                const foodDisplay = isMyFood
+                    ? `<span class="text-parent-primary dark:text-red-400 font-bold bg-parent-light dark:bg-red-900/30 px-2 py-0.5 rounded">${escapeHtml(foodName)} (C'est vous !)</span>`
+                    : `<span class="text-gray-700 dark:text-gray-300 font-medium">${escapeHtml(foodName)}</span>`;
 
-                // La carte se colore si le parent doit amener quelque chose
-                const cardHighlightClass = (isMyFood || isMyDrink) 
-                    ? 'border-parent-primary dark:border-red-400 bg-parent-light/20 dark:bg-red-900/10 shadow-md' 
+                const drinkDisplay = isMyDrink
+                    ? `<span class="text-parent-primary dark:text-red-400 font-bold bg-parent-light dark:bg-red-900/30 px-2 py-0.5 rounded">${escapeHtml(drinkName)} (C'est vous !)</span>`
+                    : `<span class="text-gray-700 dark:text-gray-300 font-medium">${escapeHtml(drinkName)}</span>`;
+
+                const cardHighlightClass = (isMyFood || isMyDrink)
+                    ? 'border-parent-primary dark:border-red-400 bg-parent-light/20 dark:bg-red-900/10 shadow-md'
                     : 'border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800';
 
                 html += `
                 <div class="border rounded-xl p-5 flex flex-col transition-colors ${cardHighlightClass}">
                     <div class="mb-4 border-b border-gray-200 dark:border-gray-700 pb-3">
-                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">${ev.sections?.nom || 'Section'}</span>
-                        <h4 class="font-bold text-gray-900 dark:text-white leading-tight mt-1">${ev.title}</h4>
-                        <p class="text-xs text-gray-500 capitalize mt-1">${dateStr}</p>
+                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">${escapeHtml(ev.sections?.nom || 'Section')}</span>
+                        <h4 class="font-bold text-gray-900 dark:text-white leading-tight mt-1">${escapeHtml(ev.title)}</h4>
+                        <p class="text-xs text-gray-500 capitalize mt-1">${escapeHtml(dateStr)}</p>
                     </div>
                     <div class="space-y-3 flex-1">
                         <div class="flex items-start gap-3 text-sm">
@@ -1006,29 +1180,33 @@
         }
 
         async function showDashboard() {
-            ui.auth.classList.add('hidden'); ui.dash.classList.remove('hidden'); ui.userMenu.classList.remove('hidden');
+            ui.auth.classList.add('hidden');
+            ui.dash.classList.remove('hidden');
+            ui.userMenu.classList.remove('hidden');
             const email = await getActiveEmail();
             ui.userEmailDisplay.textContent = email;
-            
-            // 1. Récupération des sections où le parent est DÉJÀ abonné
-            const { data: subs } = await supabaseClient.from('newsletter_subscribers').select('section_id, is_subscribed, sections(unite_id, nom)').eq('email', email);
-            if(subs && subs.length > 0) {
+
+            const { data: subs } = await supabaseClient
+                .from('newsletter_subscribers')
+                .select('section_id, is_subscribed, sections(unite_id, nom)')
+                .eq('email', email);
+
+            if (subs && subs.length > 0) {
                 parentUniteId = subs[0].sections.unite_id;
                 parentSections = subs.map(s => ({ section_id: s.section_id, is_subscribed: s.is_subscribed, nom: s.sections.nom }));
-                
-                // 2. Charger toutes les sections de cette unité
+
                 const { data: secData } = await supabaseClient.from('sections').select('id, nom').eq('unite_id', parentUniteId);
                 allUniteSections = secData || [];
-                
-                // 3. MISE À JOUR : Le select pour ajouter un enfant ne montre QUE les sections débloquées !
-                const cSecSelect = document.getElementById('cSection');
-                cSecSelect.innerHTML = '<option value="">-- Choisir la section --</option>' + parentSections.map(s => `<option value="${s.section_id}">${s.nom}</option>`).join('');
 
-                // 4. MISE À JOUR : Le select pour ajouter une nouvelle section montre celles non débloquées
+                const cSecSelect = document.getElementById('cSection');
+                cSecSelect.innerHTML = '<option value="">-- Choisir la section --</option>' +
+                    parentSections.map(s => `<option value="${Number(s.section_id)}">${escapeHtml(s.nom)}</option>`).join('');
+
                 const availableSections = allUniteSections.filter(s => !parentSections.some(ps => ps.section_id === s.id));
                 const newSecSelect = document.getElementById('newSectionSelect');
                 if (availableSections.length > 0) {
-                    newSecSelect.innerHTML = '<option value="">-- Choisir une section --</option>' + availableSections.map(s => `<option value="${s.id}">${s.nom}</option>`).join('');
+                    newSecSelect.innerHTML = '<option value="">-- Choisir une section --</option>' +
+                        availableSections.map(s => `<option value="${Number(s.id)}">${escapeHtml(s.nom)}</option>`).join('');
                     document.getElementById('newSectionPassword').disabled = false;
                     document.getElementById('addSectionBtn').disabled = false;
                 } else {
@@ -1037,13 +1215,12 @@
                     document.getElementById('addSectionBtn').disabled = true;
                 }
             }
-            
-            renderNewsletterToggles();
-            await loadChildren(); 
-            await loadPmChefs();
 
+            renderNewsletterToggles();
+            await loadChildren();
+            await loadPmChefs();
             await loadSnackPlanning();
-            
+
             document.getElementById('absChild').value = "";
             document.getElementById('absEvent').innerHTML = '<option value="">-- Choisir un enfant d\'abord --</option>';
 
@@ -1052,9 +1229,21 @@
 
         supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
             if (session) {
-                const { data: sub } = await supabaseClient.from('newsletter_subscribers').select('section_id').eq('email', session.user.email).maybeSingle();
-                if(sub) { showDashboard(); } else { supabaseClient.auth.signOut(); }
-            } else { ui.auth.classList.remove('hidden'); }
+                const { data: sub } = await supabaseClient
+                    .from('newsletter_subscribers')
+                    .select('section_id')
+                    .eq('email', session.user.email)
+                    .limit(1)
+                    .maybeSingle();
+                if (sub) {
+                    showDashboard();
+                } else {
+                    await supabaseClient.auth.signOut();
+                    ui.auth.classList.remove('hidden');
+                }
+            } else {
+                ui.auth.classList.remove('hidden');
+            }
         });
     </script>
 
@@ -1067,7 +1256,6 @@
             });
         }
     </script>
-
 
     <script>
         const themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');

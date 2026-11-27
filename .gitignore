@@ -3,3 +3,4 @@
 backend/venv/
 backend/__pycache__/
 Expenses.xlsx
+backend/log_sql.sql
