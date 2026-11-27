@@ -514,7 +514,7 @@
                     p_code: codeInput
                 });
                 if (rpcErr || !rpcData?.ok) {
-                    await supabaseClient.auth.signOut(); // (omets cette ligne dans addSectionForm de parent.html)
+                    await supabaseClient.auth.signOut();
                     throw new Error(rpcErr?.message || rpcData?.error || "Code invalide.");
                 }
 
@@ -854,6 +854,9 @@
             try {
                 const email = await getActiveEmail();
                 const userId = await getActiveUserId();
+                if (!userId || !email) {
+                    throw new Error("Votre session a expiré. Veuillez rafraîchir la page et vous reconnecter.");
+                }
                 const chosenSectionId = parseInt(document.getElementById('cSection').value, 10);
                 const coParentMail = document.getElementById('cCoParentEmail').value.trim().toLowerCase() || null;
 

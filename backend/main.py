@@ -131,7 +131,7 @@ class ResetYearRequest(BaseModel):
 
 
 @app.get("/api/v1/unsubscribe", response_class=HTMLResponse)
-def unsubscribe(request: Request,token: str = Query(...)):
+def unsubscribe(request: Request, token: str = Query(...)):
     try:
         client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "unknown")).split(",")[0].strip()
         enforce_rate_limit(f"unsub:{client_ip}", max_requests=10, window_seconds=60)
@@ -420,7 +420,7 @@ def send_parent_to_chef_email(payload: ParentToChefEmailRequest, current_email: 
 @app.post("/api/v1/send-unit-newsletter")
 def send_unit_newsletter(payload: UnitEmailRequest, current_email: str = Depends(get_current_user)):
     try:
-        enforce_rate_limit(f"mass:{current_email}", max_requests=3, window_seconds=3600)
+        enforce_rate_limit(f"unit:{current_email}", max_requests=3, window_seconds=3600)
         admin_check = (
             supabase.table("superadmins")
             .select("id")
@@ -509,7 +509,7 @@ def send_superadmin_section_newsletter(
     payload: SuperAdminSectionEmailRequest, current_email: str = Depends(get_current_user)
 ):
     try:
-        enforce_rate_limit(f"mass:{current_email}", max_requests=3, window_seconds=3600)
+        enforce_rate_limit(f"superadmin_section:{current_email}", max_requests=3, window_seconds=3600)
         admin_check = (
             supabase.table("superadmins")
             .select("id")
