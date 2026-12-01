@@ -810,14 +810,16 @@
                     extractStoragePath(c.insurance_file_url)
                 ].filter(Boolean);
 
+                // La fiche est supprimée d'abord : le trigger met ses PDF en file de purge,
+                // ce qui autorise ensuite leur suppression (y compris ceux envoyés par le co-parent)
+                await supabaseClient.from('absences').delete().eq('child_id', currentEditChildId);
+                const { error } = await supabaseClient.from('children').delete().eq('id', currentEditChildId);
+                if (error) throw error;
+
                 if (filesToRemove.length > 0) {
                     const { error: storageErr } = await supabaseClient.storage.from('medical_files').remove(filesToRemove);
                     if (storageErr) console.error("Erreur suppression PDF Storage:", storageErr);
                 }
-
-                await supabaseClient.from('absences').delete().eq('child_id', currentEditChildId);
-                const { error } = await supabaseClient.from('children').delete().eq('id', currentEditChildId);
-                if (error) throw error;
 
                 document.getElementById('childModal').classList.add('hidden');
                 await showDashboard();
