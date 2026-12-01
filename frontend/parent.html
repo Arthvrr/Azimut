@@ -204,6 +204,17 @@
                     <div class="az-btn-group"></div>
                 </div>
 
+                <!-- Prochaines réunions -->
+                <div class="az-card border-t-4 border-t-parent-primary">
+                    <div class="az-card-header">
+                        <div class="flex items-center gap-2"><h2 class="text-xl font-bold az-c-ink">Prochaines r&eacute;unions</h2></div>
+                        <span class="az-pill">Toutes vos sections</span>
+                    </div>
+                    <div class="az-card-body">
+                        <div id="upcomingEventsList" class="grid grid-cols-1 md:grid-cols-3 gap-4"><p class="text-sm text-gray-500 italic col-span-full text-center py-4">Chargement...</p></div>
+                    </div>
+                </div>
+
                 <!-- Contacter le staff -->
                 <div class="az-card border-t-4 border-t-parent-primary">
                     <div class="az-card-header"><h2 class="text-xl font-bold az-c-ink">Contacter le Staff</h2><span class="az-pill">Message priv&eacute;</span></div>
@@ -239,6 +250,10 @@
                                 <button type="submit" id="submitAbsenceBtn" class="az-btn az-btn-danger az-btn-full">Envoyer le signalement</button>
                                 <p id="absenceMsg" class="text-sm text-center mt-2"></p>
                             </form>
+                            <div class="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+                                <p class="text-sm font-bold az-c-ink-2 mb-3">Absences signal&eacute;es &agrave; venir</p>
+                                <div id="myAbsencesList" class="space-y-2 overflow-y-auto max-h-[220px] pr-2"><p class="text-sm text-gray-500 italic">Chargement...</p></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -985,6 +1000,7 @@
                 const { error } = await supabaseClient.from('absences').insert([{ child_id: childId, event_id: eventId, reason }]);
                 if (error) throw error;
                 msg.textContent = "Absence signalée !";
+                await refreshAbsencesUi();
                 msg.className = "text-sm text-center mt-2 text-parent-primary dark:text-red-400 font-bold";
                 document.getElementById('absReason').value = "";
             } catch (err) {
@@ -1219,6 +1235,163 @@
             list.innerHTML = html;
         }
 
+        // --- PROCHAINES RÉUNIONS (3 prochains événements, toutes sections confondues) ---
+        let myUpcomingAbsences = [];
+
+        function formatEventRange(startIso, endIso) {
+            const start = new Date(startIso);
+            const end = endIso ? new Date(endIso) : null;
+            const day = start.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+            const hStart = start.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            if (!end) return `${day} · ${hStart}`;
+            const sameDay = start.toDateString() === end.toDateString();
+            const hEnd = end.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            if (sameDay) return `${day} · ${hStart} – ${hEnd}`;
+            const dayEnd = end.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+            return `${day} ${hStart} → ${dayEnd} ${hEnd}`;
+        }
+
+        // Absences futures des enfants du parent (RLS : uniquement ses propres enfants)
+        async function fetchMyUpcomingAbsences() {
+            const childIds = Object.keys(childrenDataMap).map(Number);
+            if (childIds.length === 0) return [];
+            const { data, error } = await supabaseClient
+                .from('absences')
+                .select('id, child_id, event_id, reason, events(title, start_time, end_time, section_id)')
+                .in('child_id', childIds);
+            if (error) {
+                console.error("Erreur chargement absences:", error);
+                return [];
+            }
+            const now = Date.now();
+            return (data || [])
+                .filter(a => a.events && new Date(a.events.end_time || a.events.start_time).getTime() >= now)
+                .sort((a, b) => new Date(a.events.start_time) - new Date(b.events.start_time));
+        }
+
+        function renderMyAbsences() {
+            const list = document.getElementById('myAbsencesList');
+            if (!list) return;
+            if (myUpcomingAbsences.length === 0) {
+                list.innerHTML = '<p class="text-sm text-gray-500 italic">Aucune absence signalée pour les prochains événements.</p>';
+                return;
+            }
+            list.innerHTML = myUpcomingAbsences.map(a => {
+                const child = childrenDataMap[a.child_id];
+                const childName = child ? `${child.first_name} ${child.last_name}` : 'Enfant';
+                const dateStr = new Date(a.events.start_time).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+                return `
+                <div class="flex items-center justify-between gap-3 bg-gray-50 dark:bg-gray-800 p-3 rounded-lg border border-gray-100 dark:border-gray-700">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-gray-900 dark:text-white truncate">${escapeHtml(childName)}</p>
+                        <p class="text-xs text-gray-500 truncate">${escapeHtml(a.events.title)} · ${escapeHtml(dateStr)}${a.reason ? ' · ' + escapeHtml(a.reason) : ''}</p>
+                    </div>
+                    <button onclick="cancelAbsence(${Number(a.id)})" class="shrink-0 text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:border-parent-primary hover:text-parent-primary dark:hover:border-red-400 dark:hover:text-red-400 transition-colors">Annuler</button>
+                </div>`;
+            }).join('');
+        }
+
+        async function loadUpcomingEvents() {
+            const list = document.getElementById('upcomingEventsList');
+            if (!list) return;
+
+            const sectionIds = parentSections.map(s => s.section_id);
+            if (sectionIds.length === 0) {
+                list.innerHTML = '<p class="text-sm text-gray-500 italic col-span-full text-center py-4">Vous n\'êtes rattaché à aucune section.</p>';
+                return;
+            }
+
+            const { data: events, error } = await supabaseClient
+                .from('events')
+                .select('id, title, start_time, end_time, location, section_id, food_child_id, drink_child_id, sections(nom)')
+                .in('section_id', sectionIds)
+                .gte('end_time', new Date().toISOString())
+                .order('start_time', { ascending: true })
+                .limit(3);
+
+            if (error || !events || events.length === 0) {
+                list.innerHTML = '<div class="col-span-full text-center py-6 text-gray-500 italic bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">Aucune réunion n\'est prévue pour le moment.</div>';
+                return;
+            }
+
+            const myChildren = Object.values(childrenDataMap);
+
+            list.innerHTML = events.map(ev => {
+                const secName = ev.sections?.nom || 'Section';
+                const color = getSectionColor(secName);
+                const kids = myChildren.filter(c => c.section_id === ev.section_id);
+
+                const kidsHtml = kids.map(c => {
+                    const name = escapeHtml(c.first_name);
+                    const abs = myUpcomingAbsences.find(a => a.child_id === c.id && a.event_id === ev.id);
+                    const snack = [];
+                    if (ev.food_child_id === c.id) snack.push('🍕 nourriture');
+                    if (ev.drink_child_id === c.id) snack.push('🧃 boissons');
+                    const snackHtml = snack.length ? `<span class="block text-[11px] text-amber-700 dark:text-amber-400 font-semibold">Goûter : ${snack.join(' + ')}</span>` : '';
+                    const action = abs
+                        ? `<button onclick="cancelAbsence(${Number(abs.id)})" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:border-parent-primary hover:text-parent-primary transition-colors">Annuler l'absence</button>`
+                        : `<button onclick="quickAbsence(${Number(c.id)}, ${Number(ev.id)})" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 transition-colors">Signaler absent</button>`;
+                    return `
+                    <div class="flex items-center justify-between gap-2 py-1.5">
+                        <div class="min-w-0">
+                            <span class="text-sm font-semibold ${abs ? 'line-through text-gray-400' : 'text-gray-800 dark:text-gray-200'}">${name}</span>
+                            ${abs ? '<span class="ml-1 text-[11px] font-bold text-red-600 dark:text-red-400">absent</span>' : ''}
+                            ${snackHtml}
+                        </div>
+                        ${action}
+                    </div>`;
+                }).join('');
+
+                return `
+                <div class="border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 rounded-xl p-4 flex flex-col" style="border-left: 4px solid ${color}">
+                    <span class="text-[10px] font-bold uppercase tracking-wider" style="color: ${color}">${escapeHtml(secName)}</span>
+                    <h4 class="font-bold text-gray-900 dark:text-white leading-tight mt-1">${escapeHtml(ev.title)}</h4>
+                    <p class="text-xs text-gray-500 capitalize mt-1">${escapeHtml(formatEventRange(ev.start_time, ev.end_time))}</p>
+                    ${ev.location ? `<p class="text-xs text-gray-600 dark:text-gray-400 mt-1">📍 ${escapeHtml(ev.location)}</p>` : ''}
+                    ${kids.length ? `<div class="mt-3 pt-2 border-t border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">${kidsHtml}</div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        async function refreshAbsencesUi() {
+            myUpcomingAbsences = await fetchMyUpcomingAbsences();
+            renderMyAbsences();
+            await loadUpcomingEvents();
+        }
+
+        window.quickAbsence = async function(childId, eventId) {
+            const child = childrenDataMap[childId];
+            if (!child) return;
+            const reason = prompt(`Absence de ${child.first_name} : raison (optionnel)`, '');
+            if (reason === null) return; // annulé par le parent
+            const { error } = await supabaseClient
+                .from('absences')
+                .insert([{ child_id: childId, event_id: eventId, reason: reason.trim().slice(0, 200) }]);
+            if (error) {
+                alert("Impossible de signaler l'absence : " + error.message);
+                return;
+            }
+            await refreshAbsencesUi();
+        };
+
+        window.cancelAbsence = async function(absenceId) {
+            const abs = myUpcomingAbsences.find(a => a.id === absenceId);
+            if (!abs) return;
+            const child = childrenDataMap[abs.child_id];
+            const label = `${child ? child.first_name : "l'enfant"} à « ${abs.events.title} »`;
+            if (!confirm(`Annuler l'absence de ${label} ? Les chefs le verront de nouveau comme présent.`)) return;
+            const { data, error } = await supabaseClient
+                .from('absences')
+                .delete()
+                .eq('id', absenceId)
+                .select('id');
+            if (error || !data || data.length === 0) {
+                alert("Impossible d'annuler cette absence." + (error ? " " + error.message : ""));
+                return;
+            }
+            await refreshAbsencesUi();
+        };
+
         async function showDashboard() {
             ui.auth.classList.add('hidden');
             ui.dash.classList.remove('hidden');
@@ -1260,6 +1433,7 @@
             await loadChildren();
             await loadPmChefs();
             await loadSnackPlanning();
+            await refreshAbsencesUi();
 
             document.getElementById('absChild').value = "";
             document.getElementById('absEvent').innerHTML = '<option value="">-- Choisir un enfant d\'abord --</option>';
