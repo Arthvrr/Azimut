@@ -1,6 +1,8 @@
 import html
+import logging
 import os
 import requests
+from urllib.parse import quote
 from typing import Optional
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -37,6 +39,14 @@ if not SUPABASE_URL or not SUPABASE_KEY:
 
 MAX_ATTACHMENT_B64_LEN = 7_000_000  # ~5 Mo max en base64
 BREVO_TIMEOUT = 15
+BREVO_BATCH_TIMEOUT = 45  # un appel groupé transporte jusqu'à BREVO_BATCH_SIZE destinataires
+BREVO_BATCH_SIZE = 100    # Brevo accepte 1000 versions par appel ; 100 garde des requêtes légères
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+SENDER_EMAIL = "communication@azimut-app.be"
+UNSUBSCRIBE_BASE_URL = "https://azimut-api.onrender.com/api/v1/unsubscribe"
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("azimut")
 
 app = FastAPI(title="Azimut API", version="1.1")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
@@ -76,6 +86,93 @@ def get_section_and_unit_names(section_id: int):
     if not res.data:
         return "Section", "Unité Scoute"
     return res.data[0]["nom"], res.data[0]["unites"]["nom_complet"]
+
+
+def safe_html(value: str) -> str:
+    """Échappe pour le HTML et neutralise la syntaxe de template Brevo ({{ }}, {% %})."""
+    return html.escape(value or "").replace("{", "&#123;").replace("}", "&#125;")
+
+
+def safe_subject(value: str) -> str:
+    """Le sujet n'est pas du HTML : on casse seulement les balises de template Brevo."""
+    return (value or "").replace("{{", "{ {").replace("}}", "} }").replace("{%", "{ %").replace("%}", "% }")
+
+
+def unsubscribe_link(token: str) -> str:
+    return f"{UNSUBSCRIBE_BASE_URL}?token={quote(str(token), safe='')}"
+
+
+def send_brevo_batch(
+    context: str,
+    sender_name: str,
+    subject: str,
+    recipients: list[tuple[str, str]],
+    attachment: Optional["Attachment"] = None,
+) -> dict:
+    """
+    Envoie un e-mail personnalisé à chaque destinataire via messageVersions :
+    un appel Brevo par lot de BREVO_BATCH_SIZE (et non plus un appel par destinataire).
+    La pièce jointe n'est transmise qu'une fois par lot.
+    recipients : liste de (email, html_personnalisé).
+    Retourne {"sent": int, "failed": int, "total": int}. Chaque échec est loggé.
+    """
+    headers = {"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"}
+    total = len(recipients)
+    sent = 0
+    failed = 0
+    batches = [recipients[i : i + BREVO_BATCH_SIZE] for i in range(0, total, BREVO_BATCH_SIZE)]
+
+    for index, batch in enumerate(batches, start=1):
+        payload = {
+            "sender": {"name": sender_name, "email": SENDER_EMAIL},
+            "subject": safe_subject(subject),
+            # Contenu par défaut exigé par Brevo ; chaque version le remplace par son HTML personnalisé
+            "htmlContent": batch[0][1],
+            "messageVersions": [{"to": [{"email": email}], "htmlContent": body} for email, body in batch],
+        }
+        if attachment:
+            payload["attachment"] = [{"name": attachment.name, "content": attachment.content}]
+
+        started = time.monotonic()
+        try:
+            res = requests.post(BREVO_URL, json=payload, headers=headers, timeout=BREVO_BATCH_TIMEOUT)
+        except requests.RequestException as exc:
+            failed += len(batch)
+            logger.error(
+                "[BREVO %s] lot %d/%d : échec réseau (%s) après %.1fs, %d destinataire(s) non envoyé(s)",
+                context, index, len(batches), type(exc).__name__, time.monotonic() - started, len(batch),
+            )
+            continue
+
+        elapsed = time.monotonic() - started
+        if res.status_code == 201:
+            sent += len(batch)
+            logger.info("[BREVO %s] lot %d/%d : %d e-mail(s) acceptés en %.1fs", context, index, len(batches), len(batch), elapsed)
+        else:
+            failed += len(batch)
+            logger.error(
+                "[BREVO %s] lot %d/%d : HTTP %s en %.1fs, %d destinataire(s) non envoyé(s). Réponse : %s",
+                context, index, len(batches), res.status_code, elapsed, len(batch), res.text[:500],
+            )
+
+    logger.info("[BREVO %s] bilan : %d/%d envoyés, %d échec(s)", context, sent, total, failed)
+    return {"sent": sent, "failed": failed, "total": total}
+
+
+def batch_result_response(result: dict, label: str) -> dict:
+    """Transforme le bilan d'envoi en réponse API (502 si rien n'est parti)."""
+    if result["sent"] == 0:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Aucun e-mail n'a pu être envoyé ({result['total']} destinataire(s)). Réessayez plus tard ou contactez l'administrateur.",
+        )
+    if result["failed"]:
+        message = f"{result['sent']}/{result['total']} e-mails envoyés à {label}. {result['failed']} n'ont pas pu partir, réessayez plus tard."
+        status = "partial"
+    else:
+        message = f"{result['sent']}/{result['total']} e-mails envoyés avec succès à {label} !"
+        status = "success"
+    return {"status": status, "message": message, **result}
 
 
 class Attachment(BaseModel):
@@ -193,9 +290,9 @@ def send_mass_newsletter(payload: MassEmailRequest, current_email: str = Depends
             raise HTTPException(status_code=403, detail="Accès refusé : vous n'êtes pas chef de cette section.")
 
         sec_nom, unite_nom = get_section_and_unit_names(payload.section_id)
-        safe_sec_nom = html.escape(sec_nom)
-        safe_unite_nom = html.escape(unite_nom)
-        safe_message = html.escape(payload.message)
+        safe_sec_nom = safe_html(sec_nom)
+        safe_unite_nom = safe_html(unite_nom)
+        safe_message = safe_html(payload.message)
 
         subscribers = (
             supabase.table("newsletter_subscribers")
@@ -208,12 +305,9 @@ def send_mass_newsletter(payload: MassEmailRequest, current_email: str = Depends
         if not subscribers:
             raise HTTPException(status_code=404, detail="Aucun abonné actif trouvé.")
 
-        succes_count = 0
-        url = "https://api.brevo.com/v3/smtp/email"
-        headers = {"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"}
-
+        recipients = []
         for sub in subscribers:
-            unsubscribe_link = f"https://azimut-api.onrender.com/api/v1/unsubscribe?token={sub['unsubscribe_token']}"
+            link = unsubscribe_link(sub["unsubscribe_token"])
             html_content = f"""
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px;">
                 <h3 style="color: #2E7D32; margin-top: 0;">Newsletter {safe_sec_nom}</h3>
@@ -222,29 +316,20 @@ def send_mass_newsletter(payload: MassEmailRequest, current_email: str = Depends
                 <hr style="border: none; border-top: 1px solid #eaeaea; margin-top: 20px; margin-bottom: 20px;">
                 <p style="font-size: 11px; color: gray; text-align: center; margin: 0;">
                     Cet e-mail vous a été envoyé par le Staff de la <strong>{safe_sec_nom}</strong> ({safe_unite_nom}).<br>
-                    Pour vous désabonner, <a href="{unsubscribe_link}" style="color: #2E7D32;">cliquez ici</a>.
+                    Pour vous désabonner, <a href="{link}" style="color: #2E7D32;">cliquez ici</a>.
                 </p>
             </div>
             """
+            recipients.append((sub["email"], html_content))
 
-            brevo_payload = {
-                "sender": {"name": f"Staff {sec_nom}", "email": "communication@azimut-app.be"},
-                "to": [{"email": sub["email"]}],
-                "subject": payload.subject,
-                "htmlContent": html_content,
-            }
-            if payload.attachment:
-                brevo_payload["attachment"] = [{"name": payload.attachment.name, "content": payload.attachment.content}]
-
-            res = requests.post(url, json=brevo_payload, headers=headers, timeout=BREVO_TIMEOUT)
-            if res.status_code == 201:
-                succes_count += 1
-
-        return {"status": "success", "message": f"E-mail envoyé avec succès à {succes_count} abonnés !"}
+        result = send_brevo_batch(
+            f"mass section={payload.section_id}", f"Staff {sec_nom}", payload.subject, recipients, payload.attachment
+        )
+        return batch_result_response(result, "la section")
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[API ERROR /send-mass-newsletter] {e}")
+        logger.exception("[API ERROR /send-mass-newsletter] %s", e)
         raise HTTPException(status_code=500, detail="Une erreur interne est survenue.")
 
 
@@ -433,8 +518,8 @@ def send_unit_newsletter(payload: UnitEmailRequest, current_email: str = Depends
 
         unit_res = supabase.table("unites").select("nom_complet").eq("id", payload.unite_id).execute()
         unite_nom = unit_res.data[0]["nom_complet"] if unit_res.data else "L'Unité Scoute"
-        safe_unite_nom = html.escape(unite_nom)
-        safe_message = html.escape(payload.message)
+        safe_unite_nom = safe_html(unite_nom)
+        safe_message = safe_html(payload.message)
 
         sections_res = supabase.table("sections").select("id").eq("unite_id", payload.unite_id).execute()
         section_ids = [s["id"] for s in sections_res.data]
@@ -460,13 +545,10 @@ def send_unit_newsletter(payload: UnitEmailRequest, current_email: str = Depends
         if not all_emails:
             raise HTTPException(status_code=404, detail="Aucun membre trouvé.")
 
-        succes_count = 0
-        url = "https://api.brevo.com/v3/smtp/email"
-        headers = {"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"}
-
+        recipients = []
         for email, info in all_emails.items():
             if info["type"] == "parent":
-                link = f"https://azimut-api.onrender.com/api/v1/unsubscribe?token={info['token']}"
+                link = unsubscribe_link(info["token"])
                 footer = f'Désinscription (Espace Parent) : <a href="{link}" style="color: #1E3A8A;">cliquez ici</a>.'
             else:
                 footer = "Vous recevez ceci en tant que Staff."
@@ -482,25 +564,16 @@ def send_unit_newsletter(payload: UnitEmailRequest, current_email: str = Depends
                 </p>
             </div>
             """
+            recipients.append((email, html_content))
 
-            brevo_payload = {
-                "sender": {"name": f"Staff d'Unité {unite_nom}", "email": "communication@azimut-app.be"},
-                "to": [{"email": email}],
-                "subject": payload.subject,
-                "htmlContent": html_content,
-            }
-            if payload.attachment:
-                brevo_payload["attachment"] = [{"name": payload.attachment.name, "content": payload.attachment.content}]
-
-            res = requests.post(url, json=brevo_payload, headers=headers, timeout=BREVO_TIMEOUT)
-            if res.status_code == 201:
-                succes_count += 1
-
-        return {"status": "success", "message": f"E-mail envoyé avec succès à {succes_count} membres (Staffs & Parents) !"}
+        result = send_brevo_batch(
+            f"unit unite={payload.unite_id}", f"Staff d'Unité {unite_nom}", payload.subject, recipients, payload.attachment
+        )
+        return batch_result_response(result, "l'unité (staffs et parents)")
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[API ERROR /send-unit-newsletter] {e}")
+        logger.exception("[API ERROR /send-unit-newsletter] %s", e)
         raise HTTPException(status_code=500, detail="Une erreur interne est survenue.")
 
 
@@ -531,9 +604,9 @@ def send_superadmin_section_newsletter(
             raise HTTPException(status_code=403, detail="Section hors de votre unité.")
 
         sec_nom, unite_nom = get_section_and_unit_names(payload.section_id)
-        safe_sec_nom = html.escape(sec_nom)
-        safe_unite_nom = html.escape(unite_nom)
-        safe_message = html.escape(payload.message)
+        safe_sec_nom = safe_html(sec_nom)
+        safe_unite_nom = safe_html(unite_nom)
+        safe_message = safe_html(payload.message)
 
         parents_res = (
             supabase.table("newsletter_subscribers")
@@ -554,13 +627,10 @@ def send_superadmin_section_newsletter(
         if not all_emails:
             raise HTTPException(status_code=404, detail="Aucun membre trouvé dans la section.")
 
-        succes_count = 0
-        url = "https://api.brevo.com/v3/smtp/email"
-        headers = {"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"}
-
+        recipients = []
         for email, info in all_emails.items():
             if info["type"] == "parent":
-                link = f"https://azimut-api.onrender.com/api/v1/unsubscribe?token={info['token']}"
+                link = unsubscribe_link(info["token"])
                 footer = f'Désinscription : <a href="{link}" style="color: #1E3A8A;">cliquez ici</a>.'
             else:
                 footer = f"Vous recevez ceci en tant que Staff de la {safe_sec_nom}."
@@ -576,23 +646,19 @@ def send_superadmin_section_newsletter(
                 </p>
             </div>
             """
+            recipients.append((email, html_content))
 
-            brevo_payload = {
-                "sender": {"name": f"Staff d'Unité {unite_nom}", "email": "communication@azimut-app.be"},
-                "to": [{"email": email}],
-                "subject": f"[{sec_nom}] {payload.subject}",
-                "htmlContent": html_content,
-            }
-
-            res = requests.post(url, json=brevo_payload, headers=headers, timeout=BREVO_TIMEOUT)
-            if res.status_code == 201:
-                succes_count += 1
-
-        return {"status": "success", "message": f"E-mail envoyé avec succès à {succes_count} membres de la {sec_nom} !"}
+        result = send_brevo_batch(
+            f"superadmin-section section={payload.section_id}",
+            f"Staff d'Unité {unite_nom}",
+            f"[{sec_nom}] {payload.subject}",
+            recipients,
+        )
+        return batch_result_response(result, f"la {sec_nom}")
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[API ERROR /send-superadmin-section-newsletter] {e}")
+        logger.exception("[API ERROR /send-superadmin-section-newsletter] %s", e)
         raise HTTPException(status_code=500, detail="Une erreur interne est survenue.")
 
 

@@ -368,6 +368,53 @@
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5iaHBuaW5tbXBheWl2anFob3VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1NTgyNzMsImV4cCI6MjA5ODEzNDI3M30.A6BdwmCVq6uWK6hlNekvetek3Er3LfO67vfwlRPpcpU';
         const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
+        // --- APPELS API (Render) : réveil du serveur + délai maximum ---
+        const API_BASE = 'https://azimut-api.onrender.com';
+        const API_TIMEOUT_MS = 180000;   // 3 minutes max par requête
+        const API_WAKE_MAX_MS = 90000;   // réveil Render (plan gratuit) : ~50 s en pratique
+        let apiAwakeAt = 0;
+
+        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+        // Réveille l'API si elle dort, avant d'envoyer une requête importante
+        async function wakeUpApi(onStatus) {
+            if (Date.now() - apiAwakeAt < 5 * 60 * 1000) return;
+            const deadline = Date.now() + API_WAKE_MAX_MS;
+            let attempt = 0;
+            while (Date.now() < deadline) {
+                attempt++;
+                try {
+                    // no-cors : on veut seulement savoir que le serveur répond
+                    await fetch(API_BASE + '/', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(20000) });
+                    apiAwakeAt = Date.now();
+                    return;
+                } catch (_) {
+                    if (attempt === 1 && onStatus) onStatus("Réveil du serveur Azimut… (jusqu'à une minute)");
+                    await sleep(2000);
+                }
+            }
+            throw new Error("Le serveur Azimut ne répond pas pour le moment. Réessayez dans quelques minutes.");
+        }
+
+        // fetch vers l'API avec réveil préalable et abandon après API_TIMEOUT_MS
+        async function apiFetch(path, options = {}, onStatus = null) {
+            if (onStatus) onStatus("Connexion au serveur Azimut…");
+            await wakeUpApi(onStatus);
+            if (onStatus) onStatus("Envoi en cours…");
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+            try {
+                return await fetch(API_BASE + path, { ...options, signal: controller.signal });
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    throw new Error("Le serveur n'a pas répondu après 3 minutes. Vérifiez si l'action a bien été effectuée (ex. logs Brevo) avant de réessayer, pour éviter un doublon.");
+                }
+                throw new Error("Impossible de joindre le serveur Azimut. Vérifiez votre connexion puis réessayez.");
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
         })[m]);
@@ -666,7 +713,7 @@
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 const token = session.access_token;
 
-                const response = await fetch('https://azimut-api.onrender.com/api/v1/send-parent-to-chef-email', {
+                const response = await apiFetch('/api/v1/send-parent-to-chef-email', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
