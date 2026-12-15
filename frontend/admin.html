@@ -392,15 +392,24 @@
             let attempt = 0;
             while (Date.now() < deadline) {
                 attempt++;
+                // AbortController + setTimeout : compatible avec les anciens Safari iOS (< 16)
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 20000);
                 try {
-                    // no-cors : on veut seulement savoir que le serveur répond
-                    await fetch(API_BASE + '/', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(20000) });
-                    apiAwakeAt = Date.now();
-                    return;
+                    // Requête CORS normale : une page d'erreur du proxy Render (502/503, sans en-têtes CORS)
+                    // fait échouer le fetch, et seul un vrai 200 de l'API compte comme « réveillé »
+                    const res = await fetch(API_BASE + '/', { cache: 'no-store', signal: controller.signal });
+                    if (res.ok) {
+                        apiAwakeAt = Date.now();
+                        return;
+                    }
                 } catch (_) {
-                    if (attempt === 1 && onStatus) onStatus("Réveil du serveur Azimut… (jusqu'à une minute)");
-                    await sleep(2000);
+                    // serveur encore endormi ou injoignable : on réessaie
+                } finally {
+                    clearTimeout(timer);
                 }
+                if (attempt === 1 && onStatus) onStatus("Réveil du serveur Azimut… (jusqu'à une minute)");
+                await sleep(2000);
             }
             throw new Error("Le serveur Azimut ne répond pas pour le moment. Réessayez dans quelques minutes.");
         }

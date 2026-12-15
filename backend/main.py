@@ -305,9 +305,16 @@ def send_mass_newsletter(payload: MassEmailRequest, current_email: str = Depends
         if not subscribers:
             raise HTTPException(status_code=404, detail="Aucun abonné actif trouvé.")
 
-        recipients = []
+        # Déduplication (insensible à la casse) : une adresse = un seul e-mail
+        unique_subscribers: dict[str, str] = {}
         for sub in subscribers:
-            link = unsubscribe_link(sub["unsubscribe_token"])
+            email = (sub.get("email") or "").strip().lower()
+            if email and email not in unique_subscribers:
+                unique_subscribers[email] = sub["unsubscribe_token"]
+
+        recipients = []
+        for email, token in unique_subscribers.items():
+            link = unsubscribe_link(token)
             html_content = f"""
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px;">
                 <h3 style="color: #2E7D32; margin-top: 0;">Newsletter {safe_sec_nom}</h3>
@@ -320,7 +327,7 @@ def send_mass_newsletter(payload: MassEmailRequest, current_email: str = Depends
                 </p>
             </div>
             """
-            recipients.append((sub["email"], html_content))
+            recipients.append((email, html_content))
 
         result = send_brevo_batch(
             f"mass section={payload.section_id}", f"Staff {sec_nom}", payload.subject, recipients, payload.attachment
@@ -386,10 +393,10 @@ def send_direct_email(payload: DirectEmailRequest, current_email: str = Depends(
         totem_str = f' "{admin_info["totem"]}"' if admin_info.get("totem") else ""
         chef_name = f"{admin_info['first_name']}{totem_str}"
 
-        safe_chef_name = html.escape(chef_name)
-        safe_sec_nom = html.escape(sec_nom)
-        safe_unite_nom = html.escape(unite_nom)
-        safe_message = html.escape(payload.message)
+        safe_chef_name = safe_html(chef_name)
+        safe_sec_nom = safe_html(sec_nom)
+        safe_unite_nom = safe_html(unite_nom)
+        safe_message = safe_html(payload.message)
 
         url = "https://api.brevo.com/v3/smtp/email"
         headers = {"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"}
@@ -411,7 +418,7 @@ def send_direct_email(payload: DirectEmailRequest, current_email: str = Depends(
             "sender": {"name": f"Staff {sec_nom}", "email": "communication@azimut-app.be"},
             "replyTo": {"email": current_email},
             "to": [{"email": target_email}],
-            "subject": payload.subject,
+            "subject": safe_subject(payload.subject),
             "htmlContent": html_content,
         }
         if payload.attachment:
@@ -461,8 +468,8 @@ def send_parent_to_chef_email(payload: ParentToChefEmailRequest, current_email: 
         if not chef_res.data:
             raise HTTPException(status_code=403, detail="Destinataire non autorisé.")
 
-        safe_message = html.escape(payload.message)
-        safe_parent_email = html.escape(current_email)
+        safe_message = safe_html(payload.message)
+        safe_parent_email = safe_html(current_email)
 
         url = "https://api.brevo.com/v3/smtp/email"
         headers = {"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"}
@@ -484,7 +491,7 @@ def send_parent_to_chef_email(payload: ParentToChefEmailRequest, current_email: 
             "sender": {"name": "Portail Parent", "email": "communication@azimut-app.be"},
             "replyTo": {"email": current_email},
             "to": [{"email": target_chef_email}],
-            "subject": payload.subject,
+            "subject": safe_subject(payload.subject),
             "htmlContent": html_content,
         }
 
@@ -537,10 +544,13 @@ def send_unit_newsletter(payload: UnitEmailRequest, current_email: str = Depends
 
         all_emails = {}
         for p in parents_res.data:
-            all_emails[p["email"]] = {"type": "parent", "token": p["unsubscribe_token"]}
+            email = (p.get("email") or "").strip().lower()
+            if email and email not in all_emails:
+                all_emails[email] = {"type": "parent", "token": p["unsubscribe_token"]}
         for c in chefs_res.data:
-            if c["email"] not in all_emails:
-                all_emails[c["email"]] = {"type": "chef", "token": None}
+            email = (c.get("email") or "").strip().lower()
+            if email and email not in all_emails:
+                all_emails[email] = {"type": "chef", "token": None}
 
         if not all_emails:
             raise HTTPException(status_code=404, detail="Aucun membre trouvé.")
@@ -619,10 +629,13 @@ def send_superadmin_section_newsletter(
 
         all_emails = {}
         for p in parents_res.data:
-            all_emails[p["email"]] = {"type": "parent", "token": p["unsubscribe_token"]}
+            email = (p.get("email") or "").strip().lower()
+            if email and email not in all_emails:
+                all_emails[email] = {"type": "parent", "token": p["unsubscribe_token"]}
         for c in chefs_res.data:
-            if c["email"] not in all_emails:
-                all_emails[c["email"]] = {"type": "chef", "token": None}
+            email = (c.get("email") or "").strip().lower()
+            if email and email not in all_emails:
+                all_emails[email] = {"type": "chef", "token": None}
 
         if not all_emails:
             raise HTTPException(status_code=404, detail="Aucun membre trouvé dans la section.")
